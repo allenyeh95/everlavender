@@ -7,30 +7,31 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { max-width: 820px; margin: 32px auto; padding: 0 16px; background: #f6f8f7; color: #1f2933; }
+    body { max-width: 820px; margin: 32px auto; padding: 0 16px; background: #ede9fe; color: #1f2933; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-    h1 { color: #1b4332; margin: 0; font-size: 24px; }
-    .lang-toggle { display: flex; gap: 4px; background: #e2e8f0; padding: 4px; border-radius: 8px; flex: 0 0 auto; }
-    .lang-toggle button { background: transparent; color: #1f2933; padding: 4px 10px; font-size: 13px; border-radius: 6px; border: none; cursor: pointer; }
-    .lang-toggle button.active { background: #1b4332; color: #fff; }
-    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    h1 { color: #5b21b6; margin: 0; font-size: 24px; }
+    .lang-toggle { display: flex; gap: 4px; background: #ddd6fe; padding: 4px; border-radius: 8px; flex: 0 0 auto; }
+    .lang-toggle button { background: transparent; color: #3b0764; padding: 4px 10px; font-size: 13px; border-radius: 6px; border: none; cursor: pointer; }
+    .lang-toggle button.active { background: #5b21b6; color: #fff; }
+    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(76,29,149,0.08); margin-bottom: 20px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     input, select, button { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
     input, select { flex: 1; min-width: 120px; }
-    button { background: #1b4332; color: #fff; border: none; cursor: pointer; flex: 0 0 auto; }
+    button { background: #5b21b6; color: #fff; border: none; cursor: pointer; flex: 0 0 auto; }
     button:hover { opacity: 0.92; }
     button.secondary { background: #64748b; }
     button.danger { background: #dc2626; padding: 4px 8px; font-size: 12px; }
     .hidden { display: none; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-    .tabs button { background: #e2e8f0; color: #1f2933; }
-    .tabs button.active { background: #1b4332; color: #fff; }
+    .tabs button { background: #ddd6fe; color: #3b0764; }
+    .tabs button.active { background: #5b21b6; color: #fff; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
     th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; }
     .income { color: #15803d; font-weight: 600; }
     .expense { color: #b91c1c; font-weight: 600; }
     .msg { margin-top: 8px; font-size: 13px; color: #475569; }
     .header-bar { display: flex; justify-content: space-between; align-items: center; }
+    .tx-summary-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -86,7 +87,10 @@
           <button type="submit" data-i18n="btnAdd">Add</button>
         </div>
       </form>
-      <div class="msg"><span data-i18n="balanceLabel">Current Balance:</span> <strong id="tx-balance">0</strong></div>
+      <div class="tx-summary-bar">
+        <div class="msg"><span data-i18n="balanceLabel">Current Balance:</span> <strong id="tx-balance">0</strong></div>
+        <button type="button" id="btn-export-csv" class="secondary" data-i18n="btnExportCsv">Export CSV</button>
+      </div>
       <table>
         <thead>
           <tr>
@@ -160,6 +164,7 @@
         categoryPlaceholder: "Category (e.g., Dining, Transit)",
         notePlaceholder: "Note (optional)",
         btnAdd: "Add",
+        btnExportCsv: "Export CSV",
         btnDelete: "Delete",
         balanceLabel: "Current Balance:",
         thDate: "Date",
@@ -175,6 +180,8 @@
         thTargetDate: "Target Date",
         thDescription: "Description",
         thStatus: "Status",
+        csvHeaders: ["Date", "Type", "Category", "Note", "Amount"],
+        msgNoTxToExport: "No transactions to export.",
         msgSigningIn: "Signing in...",
         msgLoginFail: "Sign-in failed: ",
         msgSigningUp: "Creating account...",
@@ -206,6 +213,7 @@
         categoryPlaceholder: "分類（例：餐飲、交通）",
         notePlaceholder: "備註（選填）",
         btnAdd: "新增",
+        btnExportCsv: "匯出 CSV",
         btnDelete: "刪除",
         balanceLabel: "目前結餘：",
         thDate: "日期",
@@ -221,6 +229,8 @@
         thTargetDate: "目標日期",
         thDescription: "內容",
         thStatus: "狀態",
+        csvHeaders: ["日期", "類型", "分類", "備註", "金額"],
+        msgNoTxToExport: "目前沒有記帳資料可匯出。",
         msgSigningIn: "登入中...",
         msgLoginFail: "登入失敗：",
         msgSigningUp: "註冊中...",
@@ -259,10 +269,8 @@
         el.placeholder = t(el.dataset.i18nPlaceholder);
       });
 
-      // Clear transient auth message on switch to avoid stale language text
       authMsg.textContent = "";
 
-      // Re-render dynamic tables so Delete buttons and status dropdown labels update
       renderTransactions(cachedTx);
       renderPlans(cachedPlans);
     }
@@ -386,6 +394,45 @@
 
       document.getElementById("tx-balance").textContent = balance.toFixed(2);
     }
+
+    function escapeCsvCell(val) {
+      const str = String(val ?? "");
+      const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    document.getElementById("btn-export-csv").onclick = () => {
+      if (!cachedTx.length) {
+        return alert(t("msgNoTxToExport"));
+      }
+
+      const headers = t("csvHeaders");
+      const rows = cachedTx.map((row) => {
+        const amt = Number(row.amount);
+        const signedAmt = row.type === "income" ? amt.toFixed(2) : (-amt).toFixed(2);
+        const typeLabel = row.type === "income" ? t("typeIncome") : t("typeExpense");
+        return [
+          row.occurred_on,
+          typeLabel,
+          row.category,
+          row.note || "",
+          signedAmt
+        ].map(escapeCsvCell).join(",");
+      });
+
+      const csvContent = "\uFEFF" + [headers.map(escapeCsvCell).join(","), ...rows].join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const today = new Date().toISOString().slice(0, 10);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `transactions-${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
 
     async function deleteTx(id) {
       const { error } = await db.from("transactions").delete().eq("id", id);
