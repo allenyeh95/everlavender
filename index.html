@@ -27,6 +27,24 @@
     .tabs button.active { background: #5b21b6; color: #fff; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
     th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; }
+    .th-sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .th-sort-btn:hover { opacity: 0.8; color: #5b21b6; }
+    .sort-arrow {
+      font-size: 11px;
+      line-height: 1;
+      color: #64748b;
+      transform: translateY(-1px);
+    }
     .income { color: #15803d; font-weight: 600; }
     .expense { color: #b91c1c; font-weight: 600; }
     .msg { margin-top: 8px; font-size: 13px; color: #475569; }
@@ -91,14 +109,18 @@
       <div class="tx-summary-bar">
         <div class="msg"><span data-i18n="balanceLabel">Current Balance:</span> <strong id="tx-balance">0</strong></div>
         <div class="tx-actions">
-          <button type="button" id="btn-sort-date" class="secondary" data-i18n="btnSortAsc">Date: Oldest first</button>
           <button type="button" id="btn-export-csv" class="secondary" data-i18n="btnExportCsv">Export CSV</button>
         </div>
       </div>
       <table>
         <thead>
           <tr>
-            <th data-i18n="thDate">Date</th>
+            <th>
+              <button type="button" id="btn-sort-date" class="th-sort-btn" aria-label="Sort by date">
+                <span data-i18n="thDate">Date</span>
+                <span id="sort-date-arrow" class="sort-arrow" aria-hidden="true">▲</span>
+              </button>
+            </th>
             <th data-i18n="thCategory">Category</th>
             <th data-i18n="thNote">Note</th>
             <th data-i18n="thAmount">Amount</th>
@@ -173,8 +195,8 @@
         amountPlaceholder: "Amount",
         notePlaceholder: "Note (optional)",
         btnAdd: "Add",
-        btnSortAsc: "Date: Oldest first",
-        btnSortDesc: "Date: Newest first",
+        sortTitleAsc: "Date: Oldest first (click for newest)",
+        sortTitleDesc: "Date: Newest first (click for oldest)",
         btnExportCsv: "Export CSV",
         btnDelete: "Delete",
         balanceLabel: "Current Balance:",
@@ -232,8 +254,8 @@
         amountPlaceholder: "金額",
         notePlaceholder: "備註（選填）",
         btnAdd: "新增",
-        btnSortAsc: "日期：舊到新",
-        btnSortDesc: "日期：新到舊",
+        sortTitleAsc: "日期：舊到新（點擊切換新到舊）",
+        sortTitleDesc: "日期：新到舊（點擊切換舊到新）",
         btnExportCsv: "匯出 CSV",
         btnDelete: "刪除",
         balanceLabel: "目前結餘：",
@@ -282,6 +304,7 @@
     const txTypeSelect = document.getElementById("tx-type");
     const txCategorySelect = document.getElementById("tx-category");
     const btnSortDate = document.getElementById("btn-sort-date");
+    const sortDateArrow = document.getElementById("sort-date-arrow");
 
     function t(key) {
       return I18N[currentLang][key] || key;
@@ -312,8 +335,11 @@
       }
     }
 
-    function syncSortButtonLabel() {
-      btnSortDate.textContent = txSortAsc ? t("btnSortAsc") : t("btnSortDesc");
+    function syncSortIndicator() {
+      sortDateArrow.textContent = txSortAsc ? "▲" : "▼";
+      const label = txSortAsc ? t("sortTitleAsc") : t("sortTitleDesc");
+      btnSortDate.title = label;
+      btnSortDate.setAttribute("aria-label", label);
     }
 
     function sortTransactions(rows) {
@@ -345,7 +371,7 @@
       });
 
       syncCategoryOptions(true);
-      syncSortButtonLabel();
+      syncSortIndicator();
       authMsg.textContent = "";
 
       renderTransactions(cachedTx);
@@ -364,7 +390,7 @@
     btnSortDate.onclick = () => {
       txSortAsc = !txSortAsc;
       localStorage.setItem("tx_sort_asc", String(txSortAsc));
-      syncSortButtonLabel();
+      syncSortIndicator();
       renderTransactions(cachedTx);
     };
 
@@ -610,5 +636,6 @@
   </script>
 </body>
 </html>
+
 
 
