@@ -21,7 +21,7 @@
     button:hover { opacity: 0.92; }
     button.secondary { background: #64748b; }
     button.danger { background: #dc2626; padding: 4px 8px; font-size: 12px; }
-    button.small { padding: 4px 8px; font-size: 12px; }
+    button.small { padding: 6px 10px; font-size: 13px; }
     .hidden { display: none; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .tabs button { background: #ddd6fe; color: #3b0764; }
@@ -37,12 +37,40 @@
     .income { color: #15803d; font-weight: 600; }
     .expense { color: #b91c1c; font-weight: 600; }
     .msg { margin-top: 8px; font-size: 13px; color: #475569; }
-    .hint { font-size: 12px; color: #6b21a8; background: #f5f3ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; }
+    .hint { font-size: 12px; color: #6b21a8; background: #f5f3ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; }
     .header-bar { display: flex; justify-content: space-between; align-items: center; }
     .tx-summary-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     .tx-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .progress-wrap { width: 120px; background: #ede9fe; border-radius: 999px; height: 8px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
-    .progress-bar { height: 100%; background: #5b21b6; }
+
+    /* Financial Buckets Overview (Savings) */
+    .buckets-list { display: flex; flex-direction: column; gap: 22px; margin-top: 14px; }
+    .bucket-item { display: flex; flex-direction: column; gap: 8px; }
+    .bucket-title { font-size: 16px; font-weight: 600; color: #0f172a; }
+    .bucket-bar-row { display: flex; align-items: center; gap: 16px; }
+    .bucket-track {
+      flex: 1; height: 28px; border: 2px solid #334155; background: #fff;
+      position: relative; overflow: hidden; border-radius: 2px;
+    }
+    .bucket-fill {
+      height: 100%; background: #6b939e; transition: width 0.35s ease;
+    }
+    .bucket-target-label {
+      min-width: 108px; font-size: 15px; font-weight: 500; color: #0f172a; text-align: left;
+    }
+    .bucket-pct-row { position: relative; height: 18px; margin-right: 124px; }
+    .bucket-pct-label {
+      position: absolute; top: 0; font-size: 13px; color: #334155;
+      transform: translateX(-50%); white-space: nowrap; transition: left 0.35s ease;
+    }
+    .bucket-pct-label.at-start { transform: translateX(0); }
+    .bucket-pct-label.at-end { transform: translateX(-100%); }
+    .bucket-controls {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      background: #f8fafc; padding: 8px 10px; border-radius: 6px; border: 1px solid #e2e8f0;
+    }
+    .bucket-controls label { font-size: 12px; color: #475569; display: flex; align-items: center; gap: 6px; }
+    .bucket-controls input { flex: 0 0 120px; min-width: 90px; padding: 5px 8px; font-size: 13px; }
+    .bucket-status { font-size: 12px; color: #15803d; margin-left: auto; }
   </style>
 </head>
 <body>
@@ -156,31 +184,14 @@
       </table>
     </div>
 
-    <!-- Savings Tab -->
+    <!-- Savings Tab (Financial Buckets Overview) -->
     <div id="panel-savings" class="card hidden">
-      <h3 data-i18n="savingsTitle">Savings Goals</h3>
-      <div class="hint" id="storage-hint-savings" data-i18n="localStorageHint">Uses Supabase table if available; falls back to browser localStorage automatically.</div>
-      <form id="savings-form">
-        <div class="row">
-          <input id="sav-name" type="text" data-i18n-placeholder="savNamePh" placeholder="Goal / Account (e.g., Emergency Fund)" required />
-          <input id="sav-current" type="number" step="0.01" data-i18n-placeholder="savCurrentPh" placeholder="Current Amount" required />
-          <input id="sav-target" type="number" step="0.01" data-i18n-placeholder="savTargetPh" placeholder="Target Amount" required />
-          <button type="submit" data-i18n="btnAdd">Add</button>
-        </div>
-      </form>
-      <div class="msg"><span data-i18n="savTotalLabel">Total Saved:</span> <strong id="sav-total">0.00</strong></div>
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="thGoal">Goal</th>
-            <th data-i18n="thProgress">Progress</th>
-            <th data-i18n="thCurrent">Current</th>
-            <th data-i18n="thTarget">Target</th>
-            <th data-i18n="thAction">Action</th>
-          </tr>
-        </thead>
-        <tbody id="savings-list"></tbody>
-      </table>
+      <div class="header-bar" style="margin-bottom: 6px;">
+        <h3 style="margin:0;" data-i18n="savingsTitle">Financial Buckets Overview</h3>
+        <div class="msg" style="margin:0;"><span data-i18n="savTotalLabel">Total Saved:</span> <strong id="sav-total">0</strong> USD</div>
+      </div>
+      <div class="hint" id="savings-sync-hint" data-i18n="savingsHint">Syncs with Supabase savings table (falls back to localStorage if table is missing).</div>
+      <div id="buckets-container" class="buckets-list"></div>
     </div>
 
     <!-- System Trading Tab -->
@@ -327,6 +338,13 @@
       income: ["ALLOWANCE", "WORK", "TRADE"]
     };
 
+    const DEFAULT_BUCKETS = [
+      { bucket_index: 1, name: "Bucket #1 (Immediate funds)", current_amount: 0, target_amount: 3000, currency: "USD" },
+      { bucket_index: 2, name: "Bucket #2 (1-year big expenses + savings)", current_amount: 0, target_amount: 6000, currency: "USD" },
+      { bucket_index: 3, name: "Bucket #3 (2+ years out)", current_amount: 0, target_amount: 12000, currency: "USD" },
+      { bucket_index: 4, name: "Bucket #4 (Retirement)", current_amount: 0, target_amount: 30000, currency: "USD" }
+    ];
+
     const I18N = {
       en: {
         htmlLang: "en", pageTitle: "Dashboard", appTitle: "Dashboard",
@@ -343,10 +361,10 @@
         statusTodo: "To Do", statusDoing: "In Progress", statusDone: "Done",
         thTargetDate: "Target Date", thDescription: "Description", thStatus: "Status",
         sortTitleAsc: "Date: Oldest first (click for newest)", sortTitleDesc: "Date: Newest first (click for oldest)",
-        localStorageHint: "Uses Supabase table if available; falls back to browser localStorage automatically.",
-        savingsTitle: "Savings Goals", savNamePh: "Goal / Account (e.g., Emergency Fund)",
-        savCurrentPh: "Current Amount", savTargetPh: "Target Amount", savTotalLabel: "Total Saved:",
-        thGoal: "Goal", thProgress: "Progress", thCurrent: "Current", thTarget: "Target", btnDeposit: "+100",
+        savingsTitle: "Financial Buckets Overview", savTotalLabel: "Total Saved:",
+        savingsHint: "Syncs with Supabase savings table (falls back to localStorage if table is missing).",
+        lblCurrent: "Current:", lblTarget: "Target:", btnSave: "Save", msgSaved: "Saved!",
+        msgSavedLocal: "Saved locally",
         tradingTitle: "System Trading Log", trStrategyPh: "Strategy (e.g., OBI Scalp)", trSymbolPh: "Symbol (e.g., ETH)",
         trPnlPh: "PnL (+/-)", trTotalPnl: "Total PnL:", trWinRate: "Win Rate:",
         thStrategy: "Strategy", thSymbol: "Symbol", thSide: "Side", thPnl: "PnL",
@@ -355,7 +373,7 @@
         languageTitle: "Language Study Log", langSubjectPh: "Language (e.g., English, Japanese)", langHoursPh: "Hours",
         langTotalHours: "Total Study Hours:", thLanguage: "Language", thHours: "Hours",
         bookTitle: "Reading Log", bkTitlePh: "Book title", bkAuthorPh: "Author", bkProgressPh: "Progress (e.g., 120/300p)",
-        thBook: "Book", thAuthor: "Author", thRating: "Rating",
+        thBook: "Book", thAuthor: "Author", thProgress: "Progress", thRating: "Rating",
         categories: {
           FOOD: "FOOD", TRANSPORT: "TRANSPORT", RENT: "RENT", OTHER: "OTHER",
           ALLOWANCE: "ALLOWANCE", WORK: "WORK", TRADE: "TRADE"
@@ -382,10 +400,10 @@
         statusTodo: "待辦", statusDoing: "進行中", statusDone: "已完成",
         thTargetDate: "目標日期", thDescription: "內容", thStatus: "狀態",
         sortTitleAsc: "日期：舊到新（點擊切換新到舊）", sortTitleDesc: "日期：新到舊（點擊切換舊到新）",
-        localStorageHint: "優先同步 Supabase；若尚未建立對應資料表，會自動改存本機 localStorage。",
-        savingsTitle: "儲蓄目標", savNamePh: "目標／帳戶（例：緊急預備金）",
-        savCurrentPh: "目前金額", savTargetPh: "目標金額", savTotalLabel: "儲蓄總額：",
-        thGoal: "目標", thProgress: "進度", thCurrent: "目前", thTarget: "目標", btnDeposit: "+100",
+        savingsTitle: "Financial Buckets Overview（儲蓄桶總覽）", savTotalLabel: "儲蓄總額：",
+        savingsHint: "優先同步 Supabase savings 資料表（若尚未建表則自動改存本機 localStorage）。",
+        lblCurrent: "已存：", lblTarget: "目標：", btnSave: "儲存", msgSaved: "已同步雲端！",
+        msgSavedLocal: "已存於本機",
         tradingTitle: "系統交易日誌", trStrategyPh: "策略（例：OBI Scalp）", trSymbolPh: "標的（例：ETH）",
         trPnlPh: "損益 (+/-)", trTotalPnl: "總損益：", trWinRate: "勝率：",
         thStrategy: "策略", thSymbol: "標的", thSide: "方向", thPnl: "損益",
@@ -394,7 +412,7 @@
         languageTitle: "語言學習紀錄", langSubjectPh: "語言（例：英文、日文）", langHoursPh: "時數",
         langTotalHours: "累計時數：", thLanguage: "語言", thHours: "時數",
         bookTitle: "閱讀紀錄", bkTitlePh: "書名", bkAuthorPh: "作者", bkProgressPh: "進度（例：120/300頁）",
-        thBook: "書名", thAuthor: "作者", thRating: "評分",
+        thBook: "書名", thAuthor: "作者", thProgress: "進度", thRating: "評分",
         categories: {
           FOOD: "FOOD（餐飲）", TRANSPORT: "TRANSPORT（交通）", RENT: "RENT（租金）", OTHER: "OTHER（其他）",
           ALLOWANCE: "ALLOWANCE（零用錢）", WORK: "WORK（工作）", TRADE: "TRADE（交易）"
@@ -412,7 +430,8 @@
     let txSortAsc = localStorage.getItem("tx_sort_asc") !== "false";
     let currentUserId = null;
     let cachedTx = [], cachedPlans = [];
-    let moduleData = { savings: [], trading: [], school: [], language: [], book: [] };
+    let savingsBuckets = structuredClone(DEFAULT_BUCKETS);
+    let moduleData = { trading: [], school: [], language: [], book: [] };
 
     const txTypeSelect = document.getElementById("tx-type");
     const txCategorySelect = document.getElementById("tx-category");
@@ -432,15 +451,9 @@
     const formatCategory = (code) => I18N[currentLang].categories[String(code || "").toUpperCase()] || code || "";
     const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
-    function localKey(mod) {
-      return `dash_${currentUserId || "guest"}_${mod}`;
-    }
-    function loadLocalModule(mod) {
-      try { return JSON.parse(localStorage.getItem(localKey(mod)) || "[]"); } catch { return []; }
-    }
-    function saveLocalModule(mod, rows) {
-      localStorage.setItem(localKey(mod), JSON.stringify(rows));
-    }
+    const localKey = (mod) => `dash_${currentUserId || "guest"}_${mod}`;
+    const loadLocalModule = (mod) => { try { return JSON.parse(localStorage.getItem(localKey(mod)) || "[]"); } catch { return []; } };
+    const saveLocalModule = (mod, rows) => localStorage.setItem(localKey(mod), JSON.stringify(rows));
 
     function syncCategoryOptions(preserveSelected = true) {
       const type = txTypeSelect.value === "income" ? "income" : "expense";
@@ -482,7 +495,8 @@
       authMsg.textContent = "";
       renderTransactions(cachedTx);
       renderPlans(cachedPlans);
-      renderAllModules();
+      renderSavings();
+      renderAllOtherModules();
     }
 
     // Tabs
@@ -539,7 +553,8 @@
         userEmailEl.textContent = session.user.email;
         loadTransactions();
         loadPlans();
-        loadAllModules();
+        loadSavings();
+        loadAllOtherModules();
       } else {
         currentUserId = null;
         authSection.classList.remove("hidden");
@@ -681,7 +696,126 @@
       loadPlans();
     }
 
-    // Extra modules (Supabase if table exists, else localStorage)
+    // Savings: 4 Financial Buckets Overview
+    function mergeWithDefaultBuckets(rows) {
+      return DEFAULT_BUCKETS.map((def) => {
+        const found = (rows || []).find((r) => Number(r.bucket_index) === def.bucket_index);
+        return found
+          ? {
+              ...def,
+              id: found.id,
+              name: found.name || def.name,
+              current_amount: Number(found.current_amount || 0),
+              target_amount: Math.max(1, Number(found.target_amount || def.target_amount)),
+              currency: found.currency || def.currency
+            }
+          : { ...def };
+      });
+    }
+
+    async function loadSavings() {
+      const { data, error } = await db
+        .from("savings")
+        .select("*")
+        .order("bucket_index", { ascending: true });
+
+      if (error) {
+        const local = loadLocalModule("savings");
+        savingsBuckets = mergeWithDefaultBuckets(local);
+      } else {
+        savingsBuckets = mergeWithDefaultBuckets(data);
+        saveLocalModule("savings", savingsBuckets);
+      }
+      renderSavings();
+    }
+
+    async function saveBucket(idx) {
+      const bucket = savingsBuckets.find((b) => b.bucket_index === idx);
+      if (!bucket) return;
+
+      const curInput = document.getElementById(`sav-cur-${idx}`);
+      const tgtInput = document.getElementById(`sav-tgt-${idx}`);
+      const statusEl = document.getElementById(`sav-status-${idx}`);
+
+      const current_amount = Math.max(0, parseFloat(curInput.value) || 0);
+      const target_amount = Math.max(1, parseFloat(tgtInput.value) || bucket.target_amount);
+
+      bucket.current_amount = current_amount;
+      bucket.target_amount = target_amount;
+
+      // Update UI immediately
+      renderSavings();
+
+      const payload = {
+        user_id: currentUserId,
+        bucket_index: bucket.bucket_index,
+        name: bucket.name,
+        current_amount,
+        target_amount,
+        currency: bucket.currency || "USD",
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from("savings")
+        .upsert(payload, { onConflict: "user_id,bucket_index" });
+
+      saveLocalModule("savings", savingsBuckets);
+
+      const nextStatusEl = document.getElementById(`sav-status-${idx}`);
+      if (nextStatusEl) {
+        nextStatusEl.textContent = error ? t("msgSavedLocal") : t("msgSaved");
+        setTimeout(() => { if (nextStatusEl) nextStatusEl.textContent = ""; }, 2200);
+      }
+    }
+
+    function renderSavings() {
+      const container = document.getElementById("buckets-container");
+      if (!container) return;
+      container.innerHTML = "";
+
+      let totalSaved = 0;
+      for (const b of savingsBuckets) {
+        const cur = Math.max(0, Number(b.current_amount || 0));
+        const tgt = Math.max(1, Number(b.target_amount || 1));
+        totalSaved += cur;
+
+        const pct = Math.min(100, Math.round((cur / tgt) * 100));
+        const pctClass = pct <= 4 ? "at-start" : pct >= 96 ? "at-end" : "";
+
+        const div = document.createElement("div");
+        div.className = "bucket-item";
+        div.innerHTML = `
+          <div class="bucket-title">${escapeHtml(b.name)}</div>
+          <div class="bucket-bar-row">
+            <div class="bucket-track">
+              <div class="bucket-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="bucket-target-label">${tgt} ${escapeHtml(b.currency || "USD")}</div>
+          </div>
+          <div class="bucket-pct-row">
+            <span class="bucket-pct-label ${pctClass}" style="left:${pct}%">${pct}%</span>
+          </div>
+          <div class="bucket-controls">
+            <label>
+              ${t("lblCurrent")}
+              <input id="sav-cur-${b.bucket_index}" type="number" step="0.01" min="0" value="${cur}" />
+            </label>
+            <label>
+              ${t("lblTarget")}
+              <input id="sav-tgt-${b.bucket_index}" type="number" step="0.01" min="1" value="${tgt}" />
+            </label>
+            <button type="button" class="small" onclick="saveBucket(${b.bucket_index})">${t("btnSave")}</button>
+            <span id="sav-status-${b.bucket_index}" class="bucket-status"></span>
+          </div>
+        `;
+        container.appendChild(div);
+      }
+
+      document.getElementById("sav-total").textContent = totalSaved.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    }
+
+    // Other modules (Supabase if table exists, else localStorage)
     async function loadModule(mod) {
       const { data, error } = await db.from(mod).select("*").order("created_at", { ascending: false });
       moduleData[mod] = error ? loadLocalModule(mod) : (data || []);
@@ -698,7 +832,7 @@
       } else {
         await loadModule(mod);
       }
-      renderAllModules();
+      renderAllOtherModules();
     }
 
     async function deleteModuleRow(mod, id) {
@@ -710,59 +844,12 @@
       } else {
         await loadModule(mod);
       }
-      renderAllModules();
+      renderAllOtherModules();
     }
 
-    async function loadAllModules() {
-      await Promise.all(["savings", "trading", "school", "language", "book"].map(loadModule));
-      renderAllModules();
-    }
-
-    // Savings
-    document.getElementById("savings-form").onsubmit = async (e) => {
-      e.preventDefault();
-      await addModuleRow("savings", {
-        name: document.getElementById("sav-name").value.trim(),
-        current_amount: parseFloat(document.getElementById("sav-current").value) || 0,
-        target_amount: Math.max(1, parseFloat(document.getElementById("sav-target").value) || 1)
-      });
-      e.target.reset();
-    };
-    async function bumpSavings(id, delta) {
-      const item = moduleData.savings.find((r) => r.id === id);
-      if (!item) return;
-      const nextVal = Number(item.current_amount || 0) + delta;
-      const { error } = await db.from("savings").update({ current_amount: nextVal }).eq("id", id);
-      if (error) {
-        item.current_amount = nextVal;
-        saveLocalModule("savings", moduleData.savings);
-      } else {
-        await loadModule("savings");
-      }
-      renderSavings();
-    }
-    function renderSavings() {
-      const tbody = document.getElementById("savings-list");
-      tbody.innerHTML = "";
-      let total = 0;
-      for (const r of moduleData.savings) {
-        const cur = Number(r.current_amount || 0);
-        const tgt = Math.max(1, Number(r.target_amount || 1));
-        total += cur;
-        const pct = Math.min(100, Math.round((cur / tgt) * 100));
-        tbody.innerHTML += `
-          <tr>
-            <td>${escapeHtml(r.name)}</td>
-            <td><div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>${pct}%</td>
-            <td>${cur.toFixed(2)}</td>
-            <td>${tgt.toFixed(2)}</td>
-            <td>
-              <button class="secondary small" onclick="bumpSavings('${r.id}', 100)">${t("btnDeposit")}</button>
-              <button class="danger" onclick="deleteModuleRow('savings', '${r.id}')">${t("btnDelete")}</button>
-            </td>
-          </tr>`;
-      }
-      document.getElementById("sav-total").textContent = total.toFixed(2);
+    async function loadAllOtherModules() {
+      await Promise.all(["trading", "school", "language", "book"].map(loadModule));
+      renderAllOtherModules();
     }
 
     // Trading
@@ -904,8 +991,8 @@
       }
     }
 
-    function renderAllModules() {
-      renderSavings(); renderTrading(); renderSchool(); renderLanguage(); renderBook();
+    function renderAllOtherModules() {
+      renderTrading(); renderSchool(); renderLanguage(); renderBook();
     }
 
     syncCategoryOptions(false);
@@ -913,6 +1000,7 @@
   </script>
 </body>
 </html>
+
 
 
 
