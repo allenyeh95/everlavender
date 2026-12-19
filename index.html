@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal Expense Tracker &amp; Planner</title>
+  <title>Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -55,7 +55,7 @@
 </head>
 <body>
   <div class="top-bar">
-    <h1 data-i18n="appTitle">Personal Expense Tracker &amp; Planner</h1>
+    <h1 data-i18n="appTitle">Dashboard</h1>
     <div class="lang-toggle" role="group" aria-label="Language switch">
       <button type="button" id="lang-en" class="active">EN</button>
       <button type="button" id="lang-zh">繁中</button>
@@ -122,8 +122,8 @@
               </button>
             </th>
             <th data-i18n="thCategory">Category</th>
-            <th data-i18n="thNote">Note</th>
             <th data-i18n="thAmount">Amount</th>
+            <th data-i18n="thNote">Note</th>
             <th data-i18n="thAction">Action</th>
           </tr>
         </thead>
@@ -178,8 +178,8 @@
     const I18N = {
       en: {
         htmlLang: "en",
-        pageTitle: "Personal Expense Tracker & Planner",
-        appTitle: "Personal Expense Tracker & Planner",
+        pageTitle: "Dashboard",
+        appTitle: "Dashboard",
         authTitle: "Sign In / Sign Up",
         emailPlaceholder: "Email",
         passwordPlaceholder: "Password (at least 6 characters)",
@@ -202,8 +202,8 @@
         balanceLabel: "Current Balance:",
         thDate: "Date",
         thCategory: "Category",
-        thNote: "Note",
         thAmount: "Amount",
+        thNote: "Note",
         thAction: "Action",
         addPlanTitle: "Add Plan",
         planPlaceholder: "Plan description",
@@ -261,8 +261,8 @@
         balanceLabel: "目前結餘：",
         thDate: "日期",
         thCategory: "分類",
-        thNote: "備註",
         thAmount: "金額",
+        thNote: "備註",
         thAction: "操作",
         addPlanTitle: "新增計劃",
         planPlaceholder: "計劃內容",
@@ -498,8 +498,8 @@
         tr.innerHTML = `
           <td>${row.occurred_on}</td>
           <td>${escapeHtml(formatCategory(row.category))}</td>
-          <td>${escapeHtml(row.note || "")}</td>
           <td class="${row.type}">${row.type === "income" ? "+" : "-"}${amt.toFixed(2)}</td>
+          <td>${escapeHtml(row.note || "")}</td>
           <td><button class="danger" onclick="deleteTx('${row.id}')">${t("btnDelete")}</button></td>
         `;
         tbody.appendChild(tr);
@@ -636,6 +636,7 @@
   </script>
 </body>
 </html>
+
 
 
 
