@@ -43,6 +43,7 @@ const I18N = {
     msgSigningUp: "Creating account...", msgSignupFail: "Sign-up failed: ",
     msgSignupOk: "Sign-up successful! Verify your inbox if required.",
     errAddTx: "Failed to add transaction: ", errDeleteTx: "Failed to delete transaction: ",
+    statusEmergency: "Emergency",
     errAddPlan: "Failed to add plan: ", errUpdateStatus: "Failed to update status: ", errDeletePlan: "Failed to delete plan: "
   },
   zh: {
@@ -89,6 +90,7 @@ const I18N = {
     msgSigningUp: "註冊中...", msgSignupFail: "註冊失敗：",
     msgSignupOk: "註冊成功！如果專案有開啟信箱驗證，請先收信確認再登入。",
     errAddTx: "新增記帳失敗：", errDeleteTx: "刪除記帳失敗：",
+    statusEmergency: "緊急",
     errAddPlan: "新增計劃失敗：", errUpdateStatus: "更新狀態失敗：", errDeletePlan: "刪除計劃失敗："
   }
 };
