@@ -101,9 +101,9 @@
           <input id="plan-date" type="date" />
           <select id="plan-status">
             <option value="todo" data-i18n="statusTodo">To Do</option>
-            <option value="emergency" data-i18n="statusEmergency">Emergency</option>
             <option value="doing" data-i18n="statusDoing">In Progress</option>
             <option value="done" data-i18n="statusDone">Done</option>
+            <option value="emergency" data-i18n="statusEmergency">Emergency</option>
           </select>
           <button type="submit" data-i18n="btnAdd">Add</button>
         </div>
@@ -288,6 +288,21 @@
         <tbody id="book-list"></tbody>
       </table>
     </div>
+
+    <!-- Score Tab -->
+    <div id="panel-score" class="card hidden">
+      <div class="header-bar" style="margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+        <h3 style="margin:0;" data-i18n="scoreTitle">Score Tracker</h3>
+        <div class="row" style="margin:0;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:13px;">
+            <span data-i18n="scoreStepLabel">Step:</span>
+            <input id="score-step" type="number" min="0.5" max="50" step="0.5" value="1" style="width:76px; flex:0 0 auto;" />
+          </label>
+          <button type="button" id="btn-score-reset" class="secondary small" data-i18n="btnReset">Reset</button>
+        </div>
+      </div>
+      <div id="score-columns" class="score-columns"></div>
+    </div>
   </div>
 
   <!-- 核心設定與語系（必須最先載入） -->
@@ -302,13 +317,12 @@
   <script src="js/school.js"></script>
   <script src="js/language.js"></script>
   <script src="js/book.js"></script>
+  <script src="js/score.js"></script>
 
   <!-- 登入狀態與初始化（放最後確保所有函式已載入） -->
   <script src="js/auth.js"></script>
 </body>
 </html>
-
-
 
 
 
