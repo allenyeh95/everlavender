@@ -750,11 +750,33 @@
       renderPlans(cachedPlans);
     });
 
-    // Savings Buckets
-    function loadSavings() {
-      const saved = loadLocalModule("buckets");
-      savingsBuckets = saved.length === 4 ? saved : cloneDefaultBuckets();
+    // Savings Buckets (Supabase cloud sync + localStorage cache)
+    async function loadSavings() {
+      const localRows = loadLocalModule("buckets");
+      savingsBuckets = localRows.length === 4 ? localRows : cloneDefaultBuckets();
       renderSavings();
+
+      if (!currentUserId) return;
+      const { data, error } = await db
+        .from("savings_buckets")
+        .select("bucket_index, name, current_amount, target_amount, currency")
+        .order("bucket_index", { ascending: true });
+
+      if (error) {
+        console.error("loadSavings error:", error);
+        return;
+      }
+      if (data && data.length) {
+        const byIdx = new Map(data.map((r) => [Number(r.bucket_index), r]));
+        savingsBuckets = cloneDefaultBuckets().map((def) => ({
+          ...def,
+          ...(byIdx.get(def.bucket_index) || {}),
+          current_amount: Number(byIdx.get(def.bucket_index)?.current_amount ?? def.current_amount),
+          target_amount: Number(byIdx.get(def.bucket_index)?.target_amount ?? def.target_amount)
+        }));
+        saveLocalModule("buckets", savingsBuckets);
+        renderSavings();
+      }
     }
 
     function renderSavings() {
@@ -785,17 +807,49 @@
       }).join("");
     }
 
-    document.getElementById("buckets-container").addEventListener("click", (e) => {
+    document.getElementById("buckets-container").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-bucket-save]");
       if (!btn) return;
       const idx = Number(btn.dataset.bucketSave);
       const cur = Number(document.querySelector(`[data-bucket-cur="${idx}"]`).value) || 0;
       const tgt = Number(document.querySelector(`[data-bucket-tgt="${idx}"]`).value) || 1;
-      savingsBuckets = savingsBuckets.map((b) => b.bucket_index === idx ? { ...b, current_amount: cur, target_amount: tgt } : b);
+      const existing = savingsBuckets.find((b) => b.bucket_index === idx) || {};
+      const row = {
+        ...cloneDefaultBuckets().find((b) => b.bucket_index === idx),
+        ...existing,
+        bucket_index: idx,
+        current_amount: cur,
+        target_amount: tgt
+      };
+
+      savingsBuckets = savingsBuckets.map((b) => (b.bucket_index === idx ? row : b));
       saveLocalModule("buckets", savingsBuckets);
       renderSavings();
+
       const st = document.getElementById(`bucket-status-${idx}`);
-      if (st) st.textContent = t("msgSavedLocal");
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) {
+        if (st) st.textContent = t("msgSavedLocal");
+        return;
+      }
+
+      const { error } = await db
+        .from("savings_buckets")
+        .upsert({
+          user_id: user.id,
+          bucket_index: row.bucket_index,
+          name: row.name,
+          current_amount: row.current_amount,
+          target_amount: row.target_amount,
+          currency: row.currency || "NTD"
+        }, { onConflict: "user_id,bucket_index" });
+
+      if (error) {
+        console.error("save bucket error:", error);
+        if (st) st.textContent = `${t("msgSavedLocal")} (sync err)`;
+        return;
+      }
+      if (st) st.textContent = t("msgSaved");
     });
 
     // System Trading Mode Switch + Fear & Greed Gauge
@@ -1027,6 +1081,7 @@
   </script>
 </body>
 </html>
+
 
 
 
