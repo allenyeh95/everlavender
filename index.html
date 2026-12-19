@@ -51,8 +51,12 @@
       flex: 1; height: 28px; border: 2px solid #334155; background: #fff;
       position: relative; overflow: hidden; border-radius: 2px;
     }
-    .bucket-fill { height: 100%; background: #b9a4f0; transition: width 0.35s ease; }
-    .bucket-target-label { min-width: 108px; font-size: 15px; font-weight: 500; color: #0f172a; text-align: left; }
+    .bucket-fill {
+      height: 100%; background: #6b939e; transition: width 0.35s ease;
+    }
+    .bucket-target-label {
+      min-width: 108px; font-size: 15px; font-weight: 500; color: #0f172a; text-align: left;
+    }
     .bucket-pct-row { position: relative; height: 18px; margin-right: 124px; }
     .bucket-pct-label {
       position: absolute; top: 0; font-size: 13px; color: #334155;
@@ -195,7 +199,7 @@
       </table>
     </div>
 
-    <!-- Savings Tab -->
+    <!-- Savings Tab (Financial Buckets Overview) -->
     <div id="panel-savings" class="card hidden">
       <div class="header-bar" style="margin-bottom: 12px;">
         <h3 style="margin:0;" data-i18n="savingsTitle">Financial Buckets Overview</h3>
@@ -204,7 +208,7 @@
       <div id="buckets-container" class="buckets-list"></div>
     </div>
 
-    <!-- System Trading Tab -->
+    <!-- System Trading Tab (from index (2).html) -->
     <div id="panel-trading" class="card hidden">
       <div class="header-bar" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
         <h3 style="margin:0;" data-i18n="tradingTitle">System Trading Log</h3>
@@ -385,8 +389,6 @@
       { bucket_index: 4, name: "Bucket #4 (Retirement)", current_amount: 0, target_amount: 30000, currency: "NTD" }
     ];
 
-    const cloneDefaultBuckets = () => DEFAULT_BUCKETS.map((b) => ({ ...b }));
-
     const I18N = {
       en: {
         htmlLang: "en", pageTitle: "Dashboard", appTitle: "Dashboard",
@@ -480,7 +482,7 @@
     let txSortAsc = localStorage.getItem("tx_sort_asc") !== "false";
     let currentUserId = null;
     let cachedTx = [], cachedPlans = [];
-    let savingsBuckets = cloneDefaultBuckets();
+    let savingsBuckets = structuredClone(DEFAULT_BUCKETS);
     let moduleData = { trading: [], school: [], language: [], book: [] };
 
     const txTypeSelect = document.getElementById("tx-type");
@@ -653,24 +655,16 @@
         balance += row.type === "income" ? amt : -amt;
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${escapeHtml(row.occurred_on)}</td>
+          <td>${row.occurred_on}</td>
           <td>${escapeHtml(formatCategory(row.category))}</td>
           <td class="${row.type}">${row.type === "income" ? "+" : "-"}${amt.toFixed(2)}</td>
           <td>${escapeHtml(row.note || "")}</td>
-          <td><button type="button" class="danger" data-del-tx="${escapeHtml(row.id)}">${t("btnDelete")}</button></td>
+          <td><button class="danger" onclick="deleteTx('${row.id}')">${t("btnDelete")}</button></td>
         `;
         tbody.appendChild(tr);
       }
       document.getElementById("tx-balance").textContent = balance.toFixed(2);
     }
-
-    document.getElementById("tx-list").addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-del-tx]");
-      if (!btn) return;
-      const { error } = await db.from("transactions").delete().eq("id", btn.dataset.delTx);
-      if (error) return alert(t("errDeleteTx") + error.message);
-      loadTransactions();
-    });
 
     function escapeCsvCell(val) {
       const str = String(val ?? "");
@@ -695,164 +689,193 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     };
 
-    // Planner CRUD
+    async function deleteTx(id) {
+      const { error } = await db.from("transactions").delete().eq("id", id);
+      if (error) return alert(t("errDeleteTx") + error.message);
+      loadTransactions();
+    }
+
+    // Planner CRUD (Cloud Sync)
     document.getElementById("plan-form").onsubmit = async (e) => {
       e.preventDefault();
-      const row = {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return;
+      const payload = {
+        user_id: user.id,
         title: document.getElementById("plan-title").value.trim(),
-        target_date: document.getElementById("plan-date").value || "",
+        target_date: document.getElementById("plan-date").value || null,
         status: document.getElementById("plan-status").value
       };
-      cachedPlans = [row, ...cachedPlans];
-      saveLocalModule("plans", cachedPlans);
+      const { error } = await db.from("plans").insert(payload);
+      if (error) return alert(t("errAddPlan") + error.message);
       document.getElementById("plan-title").value = "";
-      renderPlans(cachedPlans);
+      loadPlans();
     };
 
-    function loadPlans() {
-      cachedPlans = loadLocalModule("plans");
+    async function loadPlans() {
+      const { data, error } = await db.from("plans").select("*").order("target_date", { ascending: true, nullsFirst: false });
+      if (error) return console.error(error);
+      cachedPlans = data || [];
       renderPlans(cachedPlans);
     }
 
-    function renderPlans(rows) {
+    function renderPlans(data) {
       const tbody = document.getElementById("plan-list");
       tbody.innerHTML = "";
-      for (const row of rows) {
+      for (const row of data) {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${escapeHtml(row.target_date || "-")}</td>
+          <td>${row.target_date || "-"}</td>
           <td>${escapeHtml(row.title)}</td>
           <td>
-            <select data-plan-status="${escapeHtml(row.id)}">
+            <select onchange="updatePlanStatus('${row.id}', this.value)">
               <option value="todo" ${row.status === "todo" ? "selected" : ""}>${t("statusTodo")}</option>
               <option value="doing" ${row.status === "doing" ? "selected" : ""}>${t("statusDoing")}</option>
               <option value="done" ${row.status === "done" ? "selected" : ""}>${t("statusDone")}</option>
             </select>
           </td>
-          <td><button type="button" class="danger" data-del-plan="${escapeHtml(row.id)}">${t("btnDelete")}</button></td>
+          <td><button class="danger" onclick="deletePlan('${row.id}')">${t("btnDelete")}</button></td>
         `;
         tbody.appendChild(tr);
       }
     }
 
-    document.getElementById("plan-list").addEventListener("change", (e) => {
-      const sel = e.target.closest("[data-plan-status]");
-      if (!sel) return;
-      cachedPlans = cachedPlans.map((r) => r.id === sel.dataset.planStatus ? { ...r, status: sel.value } : r);
-      saveLocalModule("plans", cachedPlans);
-    });
-    document.getElementById("plan-list").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-del-plan]");
-      if (!btn) return;
-      cachedPlans = cachedPlans.filter((r) => r.id !== btn.dataset.delPlan);
-      saveLocalModule("plans", cachedPlans);
-      renderPlans(cachedPlans);
-    });
+    async function updatePlanStatus(id, status) {
+      const { error } = await db.from("plans").update({ status }).eq("id", id);
+      if (error) alert(t("errUpdateStatus") + error.message);
+    }
 
-    // Savings Buckets (Supabase cloud sync + localStorage cache)
+    async function deletePlan(id) {
+      const { error } = await db.from("plans").delete().eq("id", id);
+      if (error) return alert(t("errDeletePlan") + error.message);
+      loadPlans();
+    }
+
+    // Savings: 4 Financial Buckets Overview (Cloud Sync)
+    function mergeWithDefaultBuckets(rows) {
+      return DEFAULT_BUCKETS.map((def) => {
+        const found = (rows || []).find((r) => Number(r.bucket_index) === def.bucket_index);
+        return found
+          ? {
+              ...def,
+              id: found.id,
+              name: found.name || def.name,
+              current_amount: Number(found.current_amount || 0),
+              target_amount: Math.max(1, Number(found.target_amount || def.target_amount)),
+              currency: "NTD"
+            }
+          : { ...def };
+      });
+    }
+
     async function loadSavings() {
-      const localRows = loadLocalModule("buckets");
-      savingsBuckets = localRows.length === 4 ? localRows : cloneDefaultBuckets();
-      renderSavings();
-
-      if (!currentUserId) return;
       const { data, error } = await db
-        .from("savings_buckets")
-        .select("bucket_index, name, current_amount, target_amount, currency")
+        .from("savings")
+        .select("*")
         .order("bucket_index", { ascending: true });
 
       if (error) {
-        console.error("loadSavings error:", error);
+        const local = loadLocalModule("savings");
+        savingsBuckets = mergeWithDefaultBuckets(local);
+      } else {
+        savingsBuckets = mergeWithDefaultBuckets(data);
+        saveLocalModule("savings", savingsBuckets);
+      }
+      renderSavings();
+    }
+
+    async function saveBucket(idx) {
+      const bucket = savingsBuckets.find((b) => b.bucket_index === idx);
+      if (!bucket) return;
+
+      const { data: { user }, error: authErr } = await db.auth.getUser();
+      if (authErr || !user) {
+        console.error("AUTH USER MISSING:", authErr);
         return;
       }
-      if (data && data.length) {
-        const byIdx = new Map(data.map((r) => [Number(r.bucket_index), r]));
-        savingsBuckets = cloneDefaultBuckets().map((def) => ({
-          ...def,
-          ...(byIdx.get(def.bucket_index) || {}),
-          current_amount: Number(byIdx.get(def.bucket_index)?.current_amount ?? def.current_amount),
-          target_amount: Number(byIdx.get(def.bucket_index)?.target_amount ?? def.target_amount)
-        }));
-        saveLocalModule("buckets", savingsBuckets);
-        renderSavings();
+
+      const curInput = document.getElementById(`sav-cur-${idx}`);
+      const tgtInput = document.getElementById(`sav-tgt-${idx}`);
+
+      const current_amount = Math.max(0, parseFloat(curInput.value) || 0);
+      const target_amount = Math.max(1, parseFloat(tgtInput.value) || bucket.target_amount);
+
+      bucket.current_amount = current_amount;
+      bucket.target_amount = target_amount;
+      bucket.currency = "NTD";
+      renderSavings();
+
+      const payload = {
+        user_id: user.id,
+        bucket_index: bucket.bucket_index,
+        name: bucket.name,
+        current_amount,
+        target_amount,
+        currency: "NTD",
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from("savings")
+        .upsert(payload, { onConflict: "user_id,bucket_index" });
+
+      if (error) console.error("SAVINGS UPSERT ERROR:", error);
+      saveLocalModule("savings", savingsBuckets);
+
+      const nextStatusEl = document.getElementById(`sav-status-${idx}`);
+      if (nextStatusEl) {
+        nextStatusEl.textContent = error ? t("msgSavedLocal") : t("msgSaved");
+        setTimeout(() => { if (nextStatusEl) nextStatusEl.textContent = ""; }, 2200);
       }
     }
 
     function renderSavings() {
       const container = document.getElementById("buckets-container");
-      const total = savingsBuckets.reduce((sum, b) => sum + (Number(b.current_amount) || 0), 0);
-      document.getElementById("sav-total").textContent = total.toLocaleString();
-      container.innerHTML = savingsBuckets.map((b) => {
-        const cur = Number(b.current_amount) || 0;
-        const tgt = Math.max(1, Number(b.target_amount) || 1);
-        const pct = Math.max(0, Math.min(100, (cur / tgt) * 100));
-        const posClass = pct <= 6 ? "at-start" : pct >= 94 ? "at-end" : "";
-        return `
-          <div class="bucket-item">
-            <div class="bucket-title">${escapeHtml(b.name)}</div>
-            <div class="bucket-bar-row">
-              <div class="bucket-track"><div class="bucket-fill" style="width:${pct.toFixed(1)}%"></div></div>
-              <div class="bucket-target-label">${tgt.toLocaleString()} NTD</div>
+      if (!container) return;
+      container.innerHTML = "";
+
+      let totalSaved = 0;
+      for (const b of savingsBuckets) {
+        const cur = Math.max(0, Number(b.current_amount || 0));
+        const tgt = Math.max(1, Number(b.target_amount || 1));
+        totalSaved += cur;
+
+        const pct = Math.min(100, Math.round((cur / tgt) * 100));
+        const pctClass = pct <= 4 ? "at-start" : pct >= 96 ? "at-end" : "";
+
+        const div = document.createElement("div");
+        div.className = "bucket-item";
+        div.innerHTML = `
+          <div class="bucket-title">${escapeHtml(b.name)}</div>
+          <div class="bucket-bar-row">
+            <div class="bucket-track">
+              <div class="bucket-fill" style="width:${pct}%"></div>
             </div>
-            <div class="bucket-pct-row"><span class="bucket-pct-label ${posClass}" style="left:${pct.toFixed(1)}%">${pct.toFixed(1)}%</span></div>
-            <div class="bucket-controls">
-              <label>${t("lblCurrent")} <input type="number" step="1" data-bucket-cur="${b.bucket_index}" value="${cur}" /></label>
-              <label>${t("lblTarget")} <input type="number" step="1" data-bucket-tgt="${b.bucket_index}" value="${tgt}" /></label>
-              <button type="button" class="small" data-bucket-save="${b.bucket_index}">${t("btnSave")}</button>
-              <span class="bucket-status" id="bucket-status-${b.bucket_index}"></span>
-            </div>
+            <div class="bucket-target-label">${tgt} NTD</div>
+          </div>
+          <div class="bucket-pct-row">
+            <span class="bucket-pct-label ${pctClass}" style="left:${pct}%">${pct}%</span>
+          </div>
+          <div class="bucket-controls">
+            <label>
+              ${t("lblCurrent")}
+              <input id="sav-cur-${b.bucket_index}" type="number" step="0.01" min="0" value="${cur}" />
+            </label>
+            <label>
+              ${t("lblTarget")}
+              <input id="sav-tgt-${b.bucket_index}" type="number" step="0.01" min="1" value="${tgt}" />
+            </label>
+            <button type="button" class="small" onclick="saveBucket(${b.bucket_index})">${t("btnSave")}</button>
+            <span id="sav-status-${b.bucket_index}" class="bucket-status"></span>
           </div>
         `;
-      }).join("");
+        container.appendChild(div);
+      }
+
+      document.getElementById("sav-total").textContent = totalSaved.toLocaleString(undefined, { maximumFractionDigits: 2 });
     }
 
-    document.getElementById("buckets-container").addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-bucket-save]");
-      if (!btn) return;
-      const idx = Number(btn.dataset.bucketSave);
-      const cur = Number(document.querySelector(`[data-bucket-cur="${idx}"]`).value) || 0;
-      const tgt = Number(document.querySelector(`[data-bucket-tgt="${idx}"]`).value) || 1;
-      const existing = savingsBuckets.find((b) => b.bucket_index === idx) || {};
-      const row = {
-        ...cloneDefaultBuckets().find((b) => b.bucket_index === idx),
-        ...existing,
-        bucket_index: idx,
-        current_amount: cur,
-        target_amount: tgt
-      };
-
-      savingsBuckets = savingsBuckets.map((b) => (b.bucket_index === idx ? row : b));
-      saveLocalModule("buckets", savingsBuckets);
-      renderSavings();
-
-      const st = document.getElementById(`bucket-status-${idx}`);
-      const { data: { user } } = await db.auth.getUser();
-      if (!user) {
-        if (st) st.textContent = t("msgSavedLocal");
-        return;
-      }
-
-      const { error } = await db
-        .from("savings_buckets")
-        .upsert({
-          user_id: user.id,
-          bucket_index: row.bucket_index,
-          name: row.name,
-          current_amount: row.current_amount,
-          target_amount: row.target_amount,
-          currency: row.currency || "NTD"
-        }, { onConflict: "user_id,bucket_index" });
-
-      if (error) {
-        console.error("save bucket error:", error);
-        if (st) st.textContent = `${t("msgSavedLocal")} (sync err)`;
-        return;
-      }
-      if (st) st.textContent = t("msgSaved");
-    });
-
-    // System Trading Mode Switch + Fear & Greed Gauge
+    // System Trading Mode Switch + Fear & Greed Gauge (from index (2).html)
     const btnModeScheduled = document.getElementById("btn-mode-scheduled");
     const btnModeAutomated = document.getElementById("btn-mode-automated");
     const tradingScheduledBox = document.getElementById("trading-scheduled-box");
@@ -929,153 +952,187 @@
       }
     }
 
-    // Trading / School / Language / Book
-    document.getElementById("trading-form").onsubmit = (e) => {
+    // Other modules (Supabase if table exists, else localStorage)
+    async function loadModule(mod) {
+      const { data, error } = await db.from(mod).select("*").order("created_at", { ascending: false });
+      moduleData[mod] = error ? loadLocalModule(mod) : (data || []);
+    }
+
+    async function addModuleRow(mod, payload) {
+      const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), user_id: currentUserId, ...payload };
+      const { error } = await db.from(mod).insert(row);
+      if (error) {
+        const list = loadLocalModule(mod);
+        list.unshift(row);
+        saveLocalModule(mod, list);
+        moduleData[mod] = list;
+      } else {
+        await loadModule(mod);
+      }
+      renderAllOtherModules();
+    }
+
+    async function deleteModuleRow(mod, id) {
+      const { error } = await db.from(mod).delete().eq("id", id);
+      if (error) {
+        const list = loadLocalModule(mod).filter((r) => r.id !== id);
+        saveLocalModule(mod, list);
+        moduleData[mod] = list;
+      } else {
+        await loadModule(mod);
+      }
+      renderAllOtherModules();
+    }
+
+    async function loadAllOtherModules() {
+      await Promise.all(["trading", "school", "language", "book"].map(loadModule));
+      renderAllOtherModules();
+    }
+
+    // Trading
+    document.getElementById("trading-form").onsubmit = async (e) => {
       e.preventDefault();
-      moduleData.trading.unshift({
-        id: String(Date.now()),
-        date: document.getElementById("tr-date").value,
+      await addModuleRow("trading", {
         strategy: document.getElementById("tr-strategy").value.trim(),
         symbol: document.getElementById("tr-symbol").value.trim().toUpperCase(),
         side: document.getElementById("tr-side").value,
-        pnl: Number(document.getElementById("tr-pnl").value) || 0,
+        pnl: parseFloat(document.getElementById("tr-pnl").value) || 0,
+        occurred_on: document.getElementById("tr-date").value,
         note: document.getElementById("tr-note").value.trim()
       });
-      saveLocalModule("trading", moduleData.trading);
-      e.target.reset();
-      document.getElementById("tr-date").value = todayStr;
-      renderTrading();
+      document.getElementById("tr-pnl").value = "";
+      document.getElementById("tr-note").value = "";
     };
+    function renderTrading() {
+      const tbody = document.getElementById("trading-list");
+      tbody.innerHTML = "";
+      let sum = 0, wins = 0;
+      for (const r of moduleData.trading) {
+        const pnl = Number(r.pnl || 0);
+        sum += pnl;
+        if (pnl > 0) wins++;
+        tbody.innerHTML += `
+          <tr>
+            <td>${r.occurred_on || "-"}</td>
+            <td>${escapeHtml(r.strategy)}</td>
+            <td>${escapeHtml(r.symbol)}</td>
+            <td>${escapeHtml(r.side)}</td>
+            <td class="${pnl >= 0 ? "income" : "expense"}">${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}</td>
+            <td>${escapeHtml(r.note || "")}</td>
+            <td><button class="danger" onclick="deleteModuleRow('trading', '${r.id}')">${t("btnDelete")}</button></td>
+          </tr>`;
+      }
+      const winRate = moduleData.trading.length ? Math.round((wins / moduleData.trading.length) * 100) : 0;
+      document.getElementById("tr-total-pnl").textContent = (sum >= 0 ? "+" : "") + sum.toFixed(2);
+      document.getElementById("tr-win-rate").textContent = `${winRate}%`;
+    }
 
-    document.getElementById("school-form").onsubmit = (e) => {
+    // School
+    document.getElementById("school-form").onsubmit = async (e) => {
       e.preventDefault();
-      moduleData.school.unshift({
-        id: String(Date.now()),
+      await addModuleRow("school", {
         course: document.getElementById("sc-course").value.trim(),
         task: document.getElementById("sc-task").value.trim(),
-        due: document.getElementById("sc-due").value || "-",
+        due_date: document.getElementById("sc-due").value || null,
         status: document.getElementById("sc-status").value
       });
-      saveLocalModule("school", moduleData.school);
-      e.target.reset();
-      renderSchool();
+      document.getElementById("sc-task").value = "";
     };
+    async function updateSchoolStatus(id, status) {
+      const { error } = await db.from("school").update({ status }).eq("id", id);
+      if (error) {
+        const item = moduleData.school.find((r) => r.id === id);
+        if (item) { item.status = status; saveLocalModule("school", moduleData.school); }
+      }
+    }
+    function renderSchool() {
+      const tbody = document.getElementById("school-list");
+      tbody.innerHTML = "";
+      for (const r of moduleData.school) {
+        tbody.innerHTML += `
+          <tr>
+            <td>${r.due_date || "-"}</td>
+            <td>${escapeHtml(r.course)}</td>
+            <td>${escapeHtml(r.task)}</td>
+            <td>
+              <select onchange="updateSchoolStatus('${r.id}', this.value)">
+                <option value="todo" ${r.status === "todo" ? "selected" : ""}>${t("statusTodo")}</option>
+                <option value="doing" ${r.status === "doing" ? "selected" : ""}>${t("statusDoing")}</option>
+                <option value="done" ${r.status === "done" ? "selected" : ""}>${t("statusDone")}</option>
+              </select>
+            </td>
+            <td><button class="danger" onclick="deleteModuleRow('school', '${r.id}')">${t("btnDelete")}</button></td>
+          </tr>`;
+      }
+    }
 
-    document.getElementById("language-form").onsubmit = (e) => {
+    // Language
+    document.getElementById("language-form").onsubmit = async (e) => {
       e.preventDefault();
-      moduleData.language.unshift({
-        id: String(Date.now()),
+      await addModuleRow("language", {
         subject: document.getElementById("lang-subject").value.trim(),
-        hours: Number(document.getElementById("lang-hours").value) || 0,
-        date: document.getElementById("lang-date").value,
+        hours: parseFloat(document.getElementById("lang-hours").value) || 0,
+        occurred_on: document.getElementById("lang-date").value,
         note: document.getElementById("lang-note").value.trim()
       });
-      saveLocalModule("language", moduleData.language);
-      e.target.reset();
-      document.getElementById("lang-date").value = todayStr;
-      renderLanguage();
+      document.getElementById("lang-hours").value = "";
+      document.getElementById("lang-note").value = "";
     };
+    function renderLanguage() {
+      const tbody = document.getElementById("language-list");
+      tbody.innerHTML = "";
+      let total = 0;
+      for (const r of moduleData.language) {
+        const h = Number(r.hours || 0);
+        total += h;
+        tbody.innerHTML += `
+          <tr>
+            <td>${r.occurred_on || "-"}</td>
+            <td>${escapeHtml(r.subject)}</td>
+            <td>${h.toFixed(1)}</td>
+            <td>${escapeHtml(r.note || "")}</td>
+            <td><button class="danger" onclick="deleteModuleRow('language', '${r.id}')">${t("btnDelete")}</button></td>
+          </tr>`;
+      }
+      document.getElementById("lang-total-hours").textContent = total.toFixed(1);
+    }
 
-    document.getElementById("book-form").onsubmit = (e) => {
+    // Book
+    document.getElementById("book-form").onsubmit = async (e) => {
       e.preventDefault();
-      moduleData.book.unshift({
-        id: String(Date.now()),
+      await addModuleRow("book", {
         title: document.getElementById("bk-title").value.trim(),
         author: document.getElementById("bk-author").value.trim(),
         progress: document.getElementById("bk-progress").value.trim(),
         rating: Number(document.getElementById("bk-rating").value) || 5,
         note: document.getElementById("bk-note").value.trim()
       });
-      saveLocalModule("book", moduleData.book);
-      e.target.reset();
-      renderBook();
+      document.getElementById("bk-title").value = "";
+      document.getElementById("bk-progress").value = "";
+      document.getElementById("bk-note").value = "";
     };
-
-    function renderTrading() {
-      const rows = moduleData.trading;
-      const totalPnl = rows.reduce((s, r) => s + Number(r.pnl || 0), 0);
-      const wins = rows.filter((r) => Number(r.pnl) > 0).length;
-      const winRate = rows.length ? ((wins / rows.length) * 100).toFixed(1) : "0.0";
-      document.getElementById("tr-total-pnl").textContent = totalPnl.toFixed(2);
-      document.getElementById("tr-win-rate").textContent = `${winRate}%`;
-      document.getElementById("trading-list").innerHTML = rows.map((r) => `
-        <tr>
-          <td>${escapeHtml(r.date)}</td>
-          <td>${escapeHtml(r.strategy)}</td>
-          <td>${escapeHtml(r.symbol)}</td>
-          <td>${escapeHtml(String(r.side).toUpperCase())}</td>
-          <td class="${Number(r.pnl) >= 0 ? "income" : "expense"}">${Number(r.pnl) >= 0 ? "+" : ""}${Number(r.pnl).toFixed(2)}</td>
-          <td>${escapeHtml(r.note || "")}</td>
-          <td><button type="button" class="danger" data-del-mod="trading" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
-        </tr>
-      `).join("");
-    }
-
-    function renderSchool() {
-      document.getElementById("school-list").innerHTML = moduleData.school.map((r) => `
-        <tr>
-          <td>${escapeHtml(r.due)}</td>
-          <td>${escapeHtml(r.course)}</td>
-          <td>${escapeHtml(r.task)}</td>
-          <td>${escapeHtml(r.status)}</td>
-          <td><button type="button" class="danger" data-del-mod="school" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
-        </tr>
-      `).join("");
-    }
-
-    function renderLanguage() {
-      const total = moduleData.language.reduce((s, r) => s + Number(r.hours || 0), 0);
-      document.getElementById("lang-total-hours").textContent = total.toFixed(1);
-      document.getElementById("language-list").innerHTML = moduleData.language.map((r) => `
-        <tr>
-          <td>${escapeHtml(r.date)}</td>
-          <td>${escapeHtml(r.subject)}</td>
-          <td>${Number(r.hours).toFixed(1)}</td>
-          <td>${escapeHtml(r.note || "")}</td>
-          <td><button type="button" class="danger" data-del-mod="language" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
-        </tr>
-      `).join("");
-    }
-
     function renderBook() {
-      document.getElementById("book-list").innerHTML = moduleData.book.map((r) => `
-        <tr>
-          <td>${escapeHtml(r.title)}</td>
-          <td>${escapeHtml(r.author || "")}</td>
-          <td>${escapeHtml(r.progress || "")}</td>
-          <td>${"★".repeat(r.rating || 0)}${"☆".repeat(5 - (r.rating || 0))}</td>
-          <td>${escapeHtml(r.note || "")}</td>
-          <td><button type="button" class="danger" data-del-mod="book" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
-        </tr>
-      `).join("");
+      const tbody = document.getElementById("book-list");
+      tbody.innerHTML = "";
+      for (const r of moduleData.book) {
+        const stars = "★".repeat(Number(r.rating || 0)) + "☆".repeat(Math.max(0, 5 - Number(r.rating || 0)));
+        tbody.innerHTML += `
+          <tr>
+            <td>${escapeHtml(r.title)}</td>
+            <td>${escapeHtml(r.author || "-")}</td>
+            <td>${escapeHtml(r.progress || "-")}</td>
+            <td>${stars}</td>
+            <td>${escapeHtml(r.note || "")}</td>
+            <td><button class="danger" onclick="deleteModuleRow('book', '${r.id}')">${t("btnDelete")}</button></td>
+          </tr>`;
+      }
     }
 
     function renderAllOtherModules() {
-      renderTrading();
-      renderSchool();
-      renderLanguage();
-      renderBook();
+      renderTrading(); renderSchool(); renderLanguage(); renderBook();
     }
 
-    function loadAllOtherModules() {
-      moduleData.trading = loadLocalModule("trading");
-      moduleData.school = loadLocalModule("school");
-      moduleData.language = loadLocalModule("language");
-      moduleData.book = loadLocalModule("book");
-      renderAllOtherModules();
-    }
-
-    appSection.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-del-mod]");
-      if (!btn) return;
-      const mod = btn.dataset.delMod;
-      const id = btn.dataset.id;
-      moduleData[mod] = (moduleData[mod] || []).filter((r) => r.id !== id);
-      saveLocalModule(mod, moduleData[mod]);
-      renderAllOtherModules();
-    });
-
-    // Init
+    syncCategoryOptions(false);
     applyLanguage(currentLang);
     loadFearGreedGauge();
   </script>
