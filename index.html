@@ -93,8 +93,8 @@
     </div>
   </div>
 
-  <!-- Sign In / Sign Up Section -->
-  <div id="auth-section" class="card">
+  <!-- Sign In / Sign Up Section (kept as fallback if redirect is skipped) -->
+  <div id="auth-section" class="card hidden">
     <h3 data-i18n="authTitle">Sign In / Sign Up</h3>
     <div class="row">
       <input id="email" type="email" data-i18n-placeholder="emailPlaceholder" placeholder="Email" />
@@ -611,8 +611,8 @@
         currentUserId = null;
         cachedTx = [];
         cachedPlans = [];
-        authSection.classList.remove("hidden");
-        appSection.classList.add("hidden");
+        // Not signed in (or just signed out): go to the login page
+        location.replace("login.html");
       }
     });
 
@@ -1027,6 +1027,7 @@
   </script>
 </body>
 </html>
+
 
 
 
