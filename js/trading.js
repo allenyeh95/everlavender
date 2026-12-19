@@ -7,21 +7,28 @@ if (fngImg) {
   fngImg.src = `https://alternative.me/crypto/fear-and-greed-index.png?d=${day}`;
 }
 
+const btnModeBuilding = document.getElementById("btn-mode-building");
 const btnModeScheduled = document.getElementById("btn-mode-scheduled");
 const btnModeAutomated = document.getElementById("btn-mode-automated");
-const tradingScheduledBox = document.getElementById("trading-scheduled-box");
-const tradingAutomatedBox = document.getElementById("trading-automated-box");
+
+const boxBuilding = document.getElementById("trading-building-box");
+const boxScheduled = document.getElementById("trading-scheduled-box");
+const boxAutomated = document.getElementById("trading-automated-box");
 
 function setTradingMode(mode) {
-  const isScheduled = mode === "scheduled";
-  tradingScheduledBox?.classList.toggle("hidden", !isScheduled);
-  tradingAutomatedBox?.classList.toggle("hidden", isScheduled);
-  btnModeScheduled?.classList.toggle("secondary", !isScheduled);
-  btnModeAutomated?.classList.toggle("secondary", isScheduled);
+  btnModeBuilding?.classList.toggle("secondary", mode !== "building");
+  btnModeScheduled?.classList.toggle("secondary", mode !== "scheduled");
+  btnModeAutomated?.classList.toggle("secondary", mode !== "automated");
+
+  boxBuilding?.classList.toggle("hidden", mode !== "building");
+  boxScheduled?.classList.toggle("hidden", mode !== "scheduled");
+  boxAutomated?.classList.toggle("hidden", mode !== "automated");
 }
 
+btnModeBuilding?.addEventListener("click", () => setTradingMode("building"));
 btnModeScheduled?.addEventListener("click", () => setTradingMode("scheduled"));
 btnModeAutomated?.addEventListener("click", () => setTradingMode("automated"));
+
 
 async function loadFearGreedGauge() {
   const valEl = document.getElementById("fng-val");
