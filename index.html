@@ -37,7 +37,6 @@
     .income { color: #15803d; font-weight: 600; }
     .expense { color: #b91c1c; font-weight: 600; }
     .msg { margin-top: 8px; font-size: 13px; color: #475569; }
-    .hint { font-size: 12px; color: #6b21a8; background: #f5f3ff; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; }
     .header-bar { display: flex; justify-content: space-between; align-items: center; }
     .tx-summary-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     .tx-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -186,11 +185,10 @@
 
     <!-- Savings Tab (Financial Buckets Overview) -->
     <div id="panel-savings" class="card hidden">
-      <div class="header-bar" style="margin-bottom: 6px;">
+      <div class="header-bar" style="margin-bottom: 12px;">
         <h3 style="margin:0;" data-i18n="savingsTitle">Financial Buckets Overview</h3>
-        <div class="msg" style="margin:0;"><span data-i18n="savTotalLabel">Total Saved:</span> <strong id="sav-total">0</strong> USD</div>
+        <div class="msg" style="margin:0;"><span data-i18n="savTotalLabel">Total Saved:</span> <strong id="sav-total">0</strong> NTD</div>
       </div>
-      <div class="hint" id="savings-sync-hint" data-i18n="savingsHint">Syncs with Supabase savings table (falls back to localStorage if table is missing).</div>
       <div id="buckets-container" class="buckets-list"></div>
     </div>
 
@@ -339,10 +337,10 @@
     };
 
     const DEFAULT_BUCKETS = [
-      { bucket_index: 1, name: "Bucket #1 (Immediate funds)", current_amount: 0, target_amount: 3000, currency: "USD" },
-      { bucket_index: 2, name: "Bucket #2 (1-year big expenses + savings)", current_amount: 0, target_amount: 6000, currency: "USD" },
-      { bucket_index: 3, name: "Bucket #3 (2+ years out)", current_amount: 0, target_amount: 12000, currency: "USD" },
-      { bucket_index: 4, name: "Bucket #4 (Retirement)", current_amount: 0, target_amount: 30000, currency: "USD" }
+      { bucket_index: 1, name: "Bucket #1 (Immediate funds)", current_amount: 0, target_amount: 3000, currency: "NTD" },
+      { bucket_index: 2, name: "Bucket #2 (1-year big expenses + savings)", current_amount: 0, target_amount: 6000, currency: "NTD" },
+      { bucket_index: 3, name: "Bucket #3 (2+ years out)", current_amount: 0, target_amount: 12000, currency: "NTD" },
+      { bucket_index: 4, name: "Bucket #4 (Retirement)", current_amount: 0, target_amount: 30000, currency: "NTD" }
     ];
 
     const I18N = {
@@ -362,7 +360,6 @@
         thTargetDate: "Target Date", thDescription: "Description", thStatus: "Status",
         sortTitleAsc: "Date: Oldest first (click for newest)", sortTitleDesc: "Date: Newest first (click for oldest)",
         savingsTitle: "Financial Buckets Overview", savTotalLabel: "Total Saved:",
-        savingsHint: "Syncs with Supabase savings table (falls back to localStorage if table is missing).",
         lblCurrent: "Current:", lblTarget: "Target:", btnSave: "Save", msgSaved: "Saved!",
         msgSavedLocal: "Saved locally",
         tradingTitle: "System Trading Log", trStrategyPh: "Strategy (e.g., OBI Scalp)", trSymbolPh: "Symbol (e.g., ETH)",
@@ -401,7 +398,6 @@
         thTargetDate: "目標日期", thDescription: "內容", thStatus: "狀態",
         sortTitleAsc: "日期：舊到新（點擊切換新到舊）", sortTitleDesc: "日期：新到舊（點擊切換舊到新）",
         savingsTitle: "Financial Buckets Overview（儲蓄桶總覽）", savTotalLabel: "儲蓄總額：",
-        savingsHint: "優先同步 Supabase savings 資料表（若尚未建表則自動改存本機 localStorage）。",
         lblCurrent: "已存：", lblTarget: "目標：", btnSave: "儲存", msgSaved: "已同步雲端！",
         msgSavedLocal: "已存於本機",
         tradingTitle: "系統交易日誌", trStrategyPh: "策略（例：OBI Scalp）", trSymbolPh: "標的（例：ETH）",
@@ -707,7 +703,7 @@
               name: found.name || def.name,
               current_amount: Number(found.current_amount || 0),
               target_amount: Math.max(1, Number(found.target_amount || def.target_amount)),
-              currency: found.currency || def.currency
+              currency: "NTD"
             }
           : { ...def };
       });
@@ -733,26 +729,30 @@
       const bucket = savingsBuckets.find((b) => b.bucket_index === idx);
       if (!bucket) return;
 
+      const { data: { user }, error: authErr } = await db.auth.getUser();
+      if (authErr || !user) {
+        console.error("AUTH USER MISSING:", authErr);
+        return;
+      }
+
       const curInput = document.getElementById(`sav-cur-${idx}`);
       const tgtInput = document.getElementById(`sav-tgt-${idx}`);
-      const statusEl = document.getElementById(`sav-status-${idx}`);
 
       const current_amount = Math.max(0, parseFloat(curInput.value) || 0);
       const target_amount = Math.max(1, parseFloat(tgtInput.value) || bucket.target_amount);
 
       bucket.current_amount = current_amount;
       bucket.target_amount = target_amount;
-
-      // Update UI immediately
+      bucket.currency = "NTD";
       renderSavings();
 
       const payload = {
-        user_id: currentUserId,
+        user_id: user.id,
         bucket_index: bucket.bucket_index,
         name: bucket.name,
         current_amount,
         target_amount,
-        currency: bucket.currency || "USD",
+        currency: "NTD",
         updated_at: new Date().toISOString()
       };
 
@@ -760,6 +760,7 @@
         .from("savings")
         .upsert(payload, { onConflict: "user_id,bucket_index" });
 
+      if (error) console.error("SAVINGS UPSERT ERROR:", error);
       saveLocalModule("savings", savingsBuckets);
 
       const nextStatusEl = document.getElementById(`sav-status-${idx}`);
@@ -791,7 +792,7 @@
             <div class="bucket-track">
               <div class="bucket-fill" style="width:${pct}%"></div>
             </div>
-            <div class="bucket-target-label">${tgt} ${escapeHtml(b.currency || "USD")}</div>
+            <div class="bucket-target-label">${tgt} NTD</div>
           </div>
           <div class="bucket-pct-row">
             <span class="bucket-pct-label ${pctClass}" style="left:${pct}%">${pct}%</span>
@@ -1000,6 +1001,7 @@
   </script>
 </body>
 </html>
+
 
 
 
