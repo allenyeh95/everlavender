@@ -220,16 +220,12 @@
 
       <div class="fng-box">
         <div class="fng-title" data-i18n="fngWidgetTitle">Crypto Fear &amp; Greed Index</div>
-        <svg id="fng-gauge" viewBox="0 0 220 125" style="max-width:260px; width:100%; height:auto;">
-          <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round" />
-          <path id="fng-arc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#7c3aed" stroke-width="18" stroke-linecap="round"
-                stroke-dasharray="283" stroke-dashoffset="283" />
-          <line id="fng-needle" x1="110" y1="110" x2="28" y2="110" stroke="#1f2933" stroke-width="3" stroke-linecap="round" />
-          <circle cx="110" cy="110" r="5" fill="#1f2933" />
-        </svg>
-        <div class="fng-value-box" id="fng-val">--</div>
-        <div id="fng-label" style="margin-top:6px; font-size:13px; color:#475569;">Loading...</div>
-        <div id="fng-updated" style="margin-top:2px; font-size:12px; color:#64748b;"></div>
+        <img id="fng-img" alt="Latest Crypto Fear & Greed Index" />
+        <script>
+          const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+          document.getElementById('fng-img').src =
+            `https://alternative.me/crypto/fear-and-greed-index.png?d=${day}`;
+        </script>
       </div>
 
       <div id="trading-scheduled-box" class="trading-sub-box hidden">
@@ -1138,6 +1134,7 @@
   </script>
 </body>
 </html>
+
 
 
 
