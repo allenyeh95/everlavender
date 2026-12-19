@@ -13,6 +13,7 @@ scoreCategories: {
   language: "Language"
 },
     authTitle: "Sign In / Sign Up", emailPlaceholder: "Email",
+    planScorePlaceholder: "Score", thScore: "Score", btnApplyScore: "Score", msgScoreApplied: "Score added!", msgScoreAlreadyApplied: "Score already applied.",
     passwordPlaceholder: "Password (at least 6 characters)",
     btnLogin: "Sign In", btnSignup: "Create Account", signedInAs: "Signed in as:", btnLogout: "Sign Out",
     tabTx: "Transactions", tabPlan: "Planner", tabSavings: "Savings", tabTrading: "System Trading",
@@ -71,6 +72,7 @@ scoreCategories: {
   language: "Language"
 },
     authTitle: "登入 / 註冊", emailPlaceholder: "Email",
+    planScorePlaceholder: "加分", thScore: "分數", btnApplyScore: "加分", msgScoreApplied: "已加分！", msgScoreAlreadyApplied: "這筆已經加過分了。",
     passwordPlaceholder: "密碼（至少 6 碼）",
     btnLogin: "登入", btnSignup: "註冊新帳號", signedInAs: "目前登入：", btnLogout: "登出",
     tabTx: "記帳", tabPlan: "計劃表", tabSavings: "儲蓄", tabTrading: "系統交易",
