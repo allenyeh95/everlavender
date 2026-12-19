@@ -1,6 +1,17 @@
 const I18N = {
   en: {
     htmlLang: "en", pageTitle: "Dashboard", appTitle: "Dashboard",
+    tabScore: "Score",
+scoreTitle: "Score Tracker",
+scoreStepLabel: "Step:",
+btnReset: "Reset",
+scoreCategories: {
+  school: "School",
+  book: "Book",
+  exercise: "Exercise",
+  trading: "Trading",
+  language: "Language"
+},
     authTitle: "Sign In / Sign Up", emailPlaceholder: "Email",
     passwordPlaceholder: "Password (at least 6 characters)",
     btnLogin: "Sign In", btnSignup: "Create Account", signedInAs: "Signed in as:", btnLogout: "Sign Out",
@@ -48,6 +59,17 @@ const I18N = {
   },
   zh: {
     htmlLang: "zh-Hant", pageTitle: "Dashboard", appTitle: "Dashboard",
+    tabScore: "分數",
+scoreTitle: "分數追蹤（0–50）",
+scoreStepLabel: "增減幅度：",
+btnReset: "重設",
+scoreCategories: {
+  school: "School",
+  book: "Book",
+  exercise: "Exercise",
+  trading: "Trading",
+  language: "Language"
+},
     authTitle: "登入 / 註冊", emailPlaceholder: "Email",
     passwordPlaceholder: "密碼（至少 6 碼）",
     btnLogin: "登入", btnSignup: "註冊新帳號", signedInAs: "目前登入：", btnLogout: "登出",
