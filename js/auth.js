@@ -41,6 +41,7 @@ tabButtons.forEach((btn) => {
     tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
     Object.entries(panels).forEach(([key, el]) => el?.classList.toggle("hidden", key !== target));
     if (target === "trading" && typeof loadFearGreedGauge === "function") loadFearGreedGauge();
+    if (target === "score" && typeof renderScores === "function") renderScores();
   };
 });
 
@@ -50,10 +51,11 @@ db.auth.onAuthStateChange((_event, session) => {
     authSection?.classList.add("hidden");
     appSection?.classList.remove("hidden");
     if (userEmailEl) userEmailEl.textContent = session.user.email;
-    loadTransactions();
-    loadPlans();
-    loadSavings();
-    loadAllOtherModules();
+    if (typeof loadTransactions === "function") loadTransactions();
+    if (typeof loadPlans === "function") loadPlans();
+    if (typeof loadSavings === "function") loadSavings();
+    if (typeof loadAllOtherModules === "function") loadAllOtherModules();
+    if (typeof loadScores === "function") loadScores();
   } else {
     currentUserId = null;
     cachedTx = [];
@@ -63,4 +65,5 @@ db.auth.onAuthStateChange((_event, session) => {
 });
 
 applyLanguage(currentLang);
+
 
