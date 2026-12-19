@@ -51,12 +51,8 @@
       flex: 1; height: 28px; border: 2px solid #334155; background: #fff;
       position: relative; overflow: hidden; border-radius: 2px;
     }
-    .bucket-fill {
-      height: 100%; background: #b9a4f0; transition: width 0.35s ease;
-    }
-    .bucket-target-label {
-      min-width: 108px; font-size: 15px; font-weight: 500; color: #0f172a; text-align: left;
-    }
+    .bucket-fill { height: 100%; background: #b9a4f0; transition: width 0.35s ease; }
+    .bucket-target-label { min-width: 108px; font-size: 15px; font-weight: 500; color: #0f172a; text-align: left; }
     .bucket-pct-row { position: relative; height: 18px; margin-right: 124px; }
     .bucket-pct-label {
       position: absolute; top: 0; font-size: 13px; color: #334155;
@@ -71,6 +67,21 @@
     .bucket-controls label { font-size: 12px; color: #475569; display: flex; align-items: center; gap: 6px; }
     .bucket-controls input { flex: 0 0 120px; min-width: 90px; padding: 5px 8px; font-size: 13px; }
     .bucket-status { font-size: 12px; color: #15803d; margin-left: auto; }
+
+    /* System Trading Gauge */
+    .fng-box {
+      border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px;
+      margin-bottom: 16px; text-align: center; background: #faf5ff;
+    }
+    .fng-title { font-weight: 700; color: #5b21b6; margin-bottom: 8px; }
+    .fng-value-box {
+      display: inline-block; border: 1.5px solid #334155; border-radius: 6px;
+      padding: 4px 14px; font-size: 22px; font-weight: 700; background: #fff;
+    }
+    .trading-sub-box {
+      border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;
+      margin-bottom: 16px; background: #f8fafc;
+    }
   </style>
 </head>
 <body>
@@ -184,7 +195,7 @@
       </table>
     </div>
 
-    <!-- Savings Tab (Financial Buckets Overview) -->
+    <!-- Savings Tab -->
     <div id="panel-savings" class="card hidden">
       <div class="header-bar" style="margin-bottom: 12px;">
         <h3 style="margin:0;" data-i18n="savingsTitle">Financial Buckets Overview</h3>
@@ -195,42 +206,72 @@
 
     <!-- System Trading Tab -->
     <div id="panel-trading" class="card hidden">
-      <h3 data-i18n="tradingTitle">System Trading Log</h3>
-      <form id="trading-form">
-        <div class="row">
-          <input id="tr-strategy" type="text" data-i18n-placeholder="trStrategyPh" placeholder="Strategy (e.g., OBI Scalp)" required />
-          <input id="tr-symbol" type="text" data-i18n-placeholder="trSymbolPh" placeholder="Symbol (e.g., ETH)" required />
-          <select id="tr-side">
-            <option value="long">LONG</option>
-            <option value="short">SHORT</option>
-          </select>
-          <input id="tr-pnl" type="number" step="0.01" data-i18n-placeholder="trPnlPh" placeholder="PnL (+/-)" required />
+      <div class="header-bar" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+        <h3 style="margin:0;" data-i18n="tradingTitle">System Trading Log</h3>
+        <div class="row" style="margin:0;">
+          <button type="button" id="btn-mode-scheduled" class="small secondary" data-i18n="btnScheduledTrade">Scheduled trade</button>
+          <button type="button" id="btn-mode-automated" class="small" data-i18n="btnAutomatedTrade">Automated trade</button>
         </div>
-        <div class="row">
-          <input id="tr-date" type="date" required />
-          <input id="tr-note" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Note (optional)" />
-          <button type="submit" data-i18n="btnAdd">Add</button>
-        </div>
-      </form>
-      <div class="msg">
-        <span data-i18n="trTotalPnl">Total PnL:</span> <strong id="tr-total-pnl">0.00</strong>
-        &nbsp;|&nbsp;
-        <span data-i18n="trWinRate">Win Rate:</span> <strong id="tr-win-rate">0%</strong>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="thDate">Date</th>
-            <th data-i18n="thStrategy">Strategy</th>
-            <th data-i18n="thSymbol">Symbol</th>
-            <th data-i18n="thSide">Side</th>
-            <th data-i18n="thPnl">PnL</th>
-            <th data-i18n="thNote">Note</th>
-            <th data-i18n="thAction">Action</th>
-          </tr>
-        </thead>
-        <tbody id="trading-list"></tbody>
-      </table>
+
+      <div class="fng-box">
+        <div class="fng-title" data-i18n="fngWidgetTitle">Crypto Fear &amp; Greed Index</div>
+        <svg id="fng-gauge" viewBox="0 0 220 125" style="max-width:260px; width:100%; height:auto;">
+          <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round" />
+          <path id="fng-arc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#7c3aed" stroke-width="18" stroke-linecap="round"
+                stroke-dasharray="283" stroke-dashoffset="283" />
+          <line id="fng-needle" x1="110" y1="110" x2="28" y2="110" stroke="#1f2933" stroke-width="3" stroke-linecap="round" />
+          <circle cx="110" cy="110" r="5" fill="#1f2933" />
+        </svg>
+        <div class="fng-value-box" id="fng-val">--</div>
+        <div id="fng-label" style="margin-top:6px; font-size:13px; color:#475569;">Loading...</div>
+        <div id="fng-updated" style="margin-top:2px; font-size:12px; color:#64748b;"></div>
+      </div>
+
+      <div id="trading-scheduled-box" class="trading-sub-box hidden">
+        <div style="font-weight:700; margin-bottom:6px;" data-i18n="scheduledTitle">Scheduled Trade</div>
+        <div class="msg" style="margin:0;" data-i18n="scheduledDesc">
+          Daily F&amp;G check + DCA / regime rules. Connect your cron or Supabase snapshot here.
+        </div>
+      </div>
+
+      <div id="trading-automated-box">
+        <form id="trading-form">
+          <div class="row">
+            <input id="tr-strategy" type="text" data-i18n-placeholder="trStrategyPh" placeholder="Strategy (e.g., OBI Scalp)" required />
+            <input id="tr-symbol" type="text" data-i18n-placeholder="trSymbolPh" placeholder="Symbol (e.g., ETH)" required />
+            <select id="tr-side">
+              <option value="long">LONG</option>
+              <option value="short">SHORT</option>
+            </select>
+            <input id="tr-pnl" type="number" step="0.01" data-i18n-placeholder="trPnlPh" placeholder="PnL (+/-)" required />
+          </div>
+          <div class="row">
+            <input id="tr-date" type="date" required />
+            <input id="tr-note" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Note (optional)" />
+            <button type="submit" data-i18n="btnAdd">Add</button>
+          </div>
+        </form>
+        <div class="msg">
+          <span data-i18n="trTotalPnl">Total PnL:</span> <strong id="tr-total-pnl">0.00</strong>
+          &nbsp;|&nbsp;
+          <span data-i18n="trWinRate">Win Rate:</span> <strong id="tr-win-rate">0%</strong>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thDate">Date</th>
+              <th data-i18n="thStrategy">Strategy</th>
+              <th data-i18n="thSymbol">Symbol</th>
+              <th data-i18n="thSide">Side</th>
+              <th data-i18n="thPnl">PnL</th>
+              <th data-i18n="thNote">Note</th>
+              <th data-i18n="thAction">Action</th>
+            </tr>
+          </thead>
+          <tbody id="trading-list"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- School Tab -->
@@ -344,6 +385,8 @@
       { bucket_index: 4, name: "Bucket #4 (Retirement)", current_amount: 0, target_amount: 30000, currency: "NTD" }
     ];
 
+    const cloneDefaultBuckets = () => DEFAULT_BUCKETS.map((b) => ({ ...b }));
+
     const I18N = {
       en: {
         htmlLang: "en", pageTitle: "Dashboard", appTitle: "Dashboard",
@@ -363,7 +406,12 @@
         savingsTitle: "Financial Buckets Overview", savTotalLabel: "Total Saved:",
         lblCurrent: "Current:", lblTarget: "Target:", btnSave: "Save", msgSaved: "Saved!",
         msgSavedLocal: "Saved locally",
-        tradingTitle: "System Trading Log", trStrategyPh: "Strategy (e.g., OBI Scalp)", trSymbolPh: "Symbol (e.g., ETH)",
+        tradingTitle: "System Trading Log",
+        btnScheduledTrade: "Scheduled trade", btnAutomatedTrade: "Automated trade",
+        fngWidgetTitle: "Crypto Fear & Greed Index",
+        scheduledTitle: "Scheduled Trade",
+        scheduledDesc: "Daily F&G check + DCA / regime rules. Connect your cron or Supabase snapshot here.",
+        trStrategyPh: "Strategy (e.g., OBI Scalp)", trSymbolPh: "Symbol (e.g., ETH)",
         trPnlPh: "PnL (+/-)", trTotalPnl: "Total PnL:", trWinRate: "Win Rate:",
         thStrategy: "Strategy", thSymbol: "Symbol", thSide: "Side", thPnl: "PnL",
         schoolTitle: "School Tracker", scCoursePh: "Course (e.g., Operations Research)", scTaskPh: "Assignment / Exam",
@@ -401,7 +449,12 @@
         savingsTitle: "Financial Buckets Overview（儲蓄桶總覽）", savTotalLabel: "儲蓄總額：",
         lblCurrent: "已存：", lblTarget: "目標：", btnSave: "儲存", msgSaved: "已同步雲端！",
         msgSavedLocal: "已存於本機",
-        tradingTitle: "系統交易日誌", trStrategyPh: "策略（例：OBI Scalp）", trSymbolPh: "標的（例：ETH）",
+        tradingTitle: "系統交易日誌",
+        btnScheduledTrade: "排程交易", btnAutomatedTrade: "自動化交易",
+        fngWidgetTitle: "加密貨幣恐懼與貪婪指數",
+        scheduledTitle: "排程交易（Scheduled Trade）",
+        scheduledDesc: "每日情緒檢查與定投／濾網規則；可在此串接排程或 Supabase 快照狀態。",
+        trStrategyPh: "策略（例：OBI Scalp）", trSymbolPh: "標的（例：ETH）",
         trPnlPh: "損益 (+/-)", trTotalPnl: "總損益：", trWinRate: "勝率：",
         thStrategy: "策略", thSymbol: "標的", thSide: "方向", thPnl: "損益",
         schoolTitle: "課業追蹤", scCoursePh: "課程（例：作業研究）", scTaskPh: "作業／考試",
@@ -427,7 +480,7 @@
     let txSortAsc = localStorage.getItem("tx_sort_asc") !== "false";
     let currentUserId = null;
     let cachedTx = [], cachedPlans = [];
-    let savingsBuckets = structuredClone(DEFAULT_BUCKETS);
+    let savingsBuckets = cloneDefaultBuckets();
     let moduleData = { trading: [], school: [], language: [], book: [] };
 
     const txTypeSelect = document.getElementById("tx-type");
@@ -513,6 +566,7 @@
         const target = btn.dataset.tab;
         tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
         Object.entries(panels).forEach(([key, el]) => el.classList.toggle("hidden", key !== target));
+        if (target === "trading") loadFearGreedGauge();
       };
     });
 
@@ -555,9 +609,10 @@
         loadAllOtherModules();
       } else {
         currentUserId = null;
-        cachedTx = []; cachedPlans = [];
-        // Not signed in (or just signed out): go to the login page
-        location.replace("login.html");
+        cachedTx = [];
+        cachedPlans = [];
+        authSection.classList.remove("hidden");
+        appSection.classList.add("hidden");
       }
     });
 
@@ -598,16 +653,24 @@
         balance += row.type === "income" ? amt : -amt;
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${row.occurred_on}</td>
+          <td>${escapeHtml(row.occurred_on)}</td>
           <td>${escapeHtml(formatCategory(row.category))}</td>
           <td class="${row.type}">${row.type === "income" ? "+" : "-"}${amt.toFixed(2)}</td>
           <td>${escapeHtml(row.note || "")}</td>
-          <td><button class="danger" onclick="deleteTx('${row.id}')">${t("btnDelete")}</button></td>
+          <td><button type="button" class="danger" data-del-tx="${escapeHtml(row.id)}">${t("btnDelete")}</button></td>
         `;
         tbody.appendChild(tr);
       }
       document.getElementById("tx-balance").textContent = balance.toFixed(2);
     }
+
+    document.getElementById("tx-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-del-tx]");
+      if (!btn) return;
+      const { error } = await db.from("transactions").delete().eq("id", btn.dataset.delTx);
+      if (error) return alert(t("errDeleteTx") + error.message);
+      loadTransactions();
+    });
 
     function escapeCsvCell(val) {
       const str = String(val ?? "");
@@ -632,381 +695,339 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     };
 
-    async function deleteTx(id) {
-      const { error } = await db.from("transactions").delete().eq("id", id);
-      if (error) return alert(t("errDeleteTx") + error.message);
-      loadTransactions();
-    }
-
     // Planner CRUD
     document.getElementById("plan-form").onsubmit = async (e) => {
       e.preventDefault();
-      const { data: { user } } = await db.auth.getUser();
-      if (!user) return;
-      const payload = {
-        user_id: user.id,
+      const row = {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         title: document.getElementById("plan-title").value.trim(),
-        target_date: document.getElementById("plan-date").value || null,
+        target_date: document.getElementById("plan-date").value || "",
         status: document.getElementById("plan-status").value
       };
-      const { error } = await db.from("plans").insert(payload);
-      if (error) return alert(t("errAddPlan") + error.message);
+      cachedPlans = [row, ...cachedPlans];
+      saveLocalModule("plans", cachedPlans);
       document.getElementById("plan-title").value = "";
-      loadPlans();
+      renderPlans(cachedPlans);
     };
 
-    async function loadPlans() {
-      const { data, error } = await db.from("plans").select("*").order("target_date", { ascending: true, nullsFirst: false });
-      if (error) return console.error(error);
-      cachedPlans = data || [];
+    function loadPlans() {
+      cachedPlans = loadLocalModule("plans");
       renderPlans(cachedPlans);
     }
 
-    function renderPlans(data) {
+    function renderPlans(rows) {
       const tbody = document.getElementById("plan-list");
       tbody.innerHTML = "";
-      for (const row of data) {
+      for (const row of rows) {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${row.target_date || "-"}</td>
+          <td>${escapeHtml(row.target_date || "-")}</td>
           <td>${escapeHtml(row.title)}</td>
           <td>
-            <select onchange="updatePlanStatus('${row.id}', this.value)">
+            <select data-plan-status="${escapeHtml(row.id)}">
               <option value="todo" ${row.status === "todo" ? "selected" : ""}>${t("statusTodo")}</option>
               <option value="doing" ${row.status === "doing" ? "selected" : ""}>${t("statusDoing")}</option>
               <option value="done" ${row.status === "done" ? "selected" : ""}>${t("statusDone")}</option>
             </select>
           </td>
-          <td><button class="danger" onclick="deletePlan('${row.id}')">${t("btnDelete")}</button></td>
+          <td><button type="button" class="danger" data-del-plan="${escapeHtml(row.id)}">${t("btnDelete")}</button></td>
         `;
         tbody.appendChild(tr);
       }
     }
 
-    async function updatePlanStatus(id, status) {
-      const { error } = await db.from("plans").update({ status }).eq("id", id);
-      if (error) return alert(t("errUpdateStatus") + error.message);
-      const item = cachedPlans.find((r) => r.id === id);
-      if (item) item.status = status;
-    }
+    document.getElementById("plan-list").addEventListener("change", (e) => {
+      const sel = e.target.closest("[data-plan-status]");
+      if (!sel) return;
+      cachedPlans = cachedPlans.map((r) => r.id === sel.dataset.planStatus ? { ...r, status: sel.value } : r);
+      saveLocalModule("plans", cachedPlans);
+    });
+    document.getElementById("plan-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del-plan]");
+      if (!btn) return;
+      cachedPlans = cachedPlans.filter((r) => r.id !== btn.dataset.delPlan);
+      saveLocalModule("plans", cachedPlans);
+      renderPlans(cachedPlans);
+    });
 
-    async function deletePlan(id) {
-      const { error } = await db.from("plans").delete().eq("id", id);
-      if (error) return alert(t("errDeletePlan") + error.message);
-      loadPlans();
-    }
-
-    // Savings: 4 Financial Buckets Overview
-    function mergeWithDefaultBuckets(rows) {
-      return DEFAULT_BUCKETS.map((def) => {
-        const found = (rows || []).find((r) => Number(r.bucket_index) === def.bucket_index);
-        return found
-          ? {
-              ...def,
-              id: found.id,
-              name: found.name || def.name,
-              current_amount: Number(found.current_amount || 0),
-              target_amount: Math.max(1, Number(found.target_amount || def.target_amount)),
-              currency: "NTD"
-            }
-          : { ...def };
-      });
-    }
-
-    async function loadSavings() {
-      const { data, error } = await db
-        .from("savings")
-        .select("*")
-        .order("bucket_index", { ascending: true });
-
-      if (error) {
-        const local = loadLocalModule("savings");
-        savingsBuckets = mergeWithDefaultBuckets(local);
-      } else {
-        savingsBuckets = mergeWithDefaultBuckets(data);
-        saveLocalModule("savings", savingsBuckets);
-      }
+    // Savings Buckets
+    function loadSavings() {
+      const saved = loadLocalModule("buckets");
+      savingsBuckets = saved.length === 4 ? saved : cloneDefaultBuckets();
       renderSavings();
-    }
-
-    async function saveBucket(idx) {
-      const bucket = savingsBuckets.find((b) => b.bucket_index === idx);
-      if (!bucket) return;
-
-      const { data: { user }, error: authErr } = await db.auth.getUser();
-      if (authErr || !user) {
-        console.error("AUTH USER MISSING:", authErr);
-        return;
-      }
-
-      const curInput = document.getElementById(`sav-cur-${idx}`);
-      const tgtInput = document.getElementById(`sav-tgt-${idx}`);
-
-      const current_amount = Math.max(0, parseFloat(curInput.value) || 0);
-      const target_amount = Math.max(1, parseFloat(tgtInput.value) || bucket.target_amount);
-
-      bucket.current_amount = current_amount;
-      bucket.target_amount = target_amount;
-      bucket.currency = "NTD";
-      renderSavings();
-
-      const payload = {
-        user_id: user.id,
-        bucket_index: bucket.bucket_index,
-        name: bucket.name,
-        current_amount,
-        target_amount,
-        currency: "NTD",
-        updated_at: new Date().toISOString()
-      };
-
-      const { error } = await db
-        .from("savings")
-        .upsert(payload, { onConflict: "user_id,bucket_index" });
-
-      if (error) console.error("SAVINGS UPSERT ERROR:", error);
-      saveLocalModule("savings", savingsBuckets);
-
-      const nextStatusEl = document.getElementById(`sav-status-${idx}`);
-      if (nextStatusEl) {
-        nextStatusEl.textContent = error ? t("msgSavedLocal") : t("msgSaved");
-        setTimeout(() => { if (nextStatusEl) nextStatusEl.textContent = ""; }, 2200);
-      }
     }
 
     function renderSavings() {
       const container = document.getElementById("buckets-container");
-      if (!container) return;
-      container.innerHTML = "";
-
-      let totalSaved = 0;
-      for (const b of savingsBuckets) {
-        const cur = Math.max(0, Number(b.current_amount || 0));
-        const tgt = Math.max(1, Number(b.target_amount || 1));
-        totalSaved += cur;
-
-        const pct = Math.min(100, Math.round((cur / tgt) * 100));
-        const pctClass = pct <= 4 ? "at-start" : pct >= 96 ? "at-end" : "";
-
-        const div = document.createElement("div");
-        div.className = "bucket-item";
-        div.innerHTML = `
-          <div class="bucket-title">${escapeHtml(b.name)}</div>
-          <div class="bucket-bar-row">
-            <div class="bucket-track">
-              <div class="bucket-fill" style="width:${pct}%"></div>
+      const total = savingsBuckets.reduce((sum, b) => sum + (Number(b.current_amount) || 0), 0);
+      document.getElementById("sav-total").textContent = total.toLocaleString();
+      container.innerHTML = savingsBuckets.map((b) => {
+        const cur = Number(b.current_amount) || 0;
+        const tgt = Math.max(1, Number(b.target_amount) || 1);
+        const pct = Math.max(0, Math.min(100, (cur / tgt) * 100));
+        const posClass = pct <= 6 ? "at-start" : pct >= 94 ? "at-end" : "";
+        return `
+          <div class="bucket-item">
+            <div class="bucket-title">${escapeHtml(b.name)}</div>
+            <div class="bucket-bar-row">
+              <div class="bucket-track"><div class="bucket-fill" style="width:${pct.toFixed(1)}%"></div></div>
+              <div class="bucket-target-label">${tgt.toLocaleString()} NTD</div>
             </div>
-            <div class="bucket-target-label">${tgt} NTD</div>
-          </div>
-          <div class="bucket-pct-row">
-            <span class="bucket-pct-label ${pctClass}" style="left:${pct}%">${pct}%</span>
-          </div>
-          <div class="bucket-controls">
-            <label>
-              ${t("lblCurrent")}
-              <input id="sav-cur-${b.bucket_index}" type="number" step="0.01" min="0" value="${cur}" />
-            </label>
-            <label>
-              ${t("lblTarget")}
-              <input id="sav-tgt-${b.bucket_index}" type="number" step="0.01" min="1" value="${tgt}" />
-            </label>
-            <button type="button" class="small" onclick="saveBucket(${b.bucket_index})">${t("btnSave")}</button>
-            <span id="sav-status-${b.bucket_index}" class="bucket-status"></span>
+            <div class="bucket-pct-row"><span class="bucket-pct-label ${posClass}" style="left:${pct.toFixed(1)}%">${pct.toFixed(1)}%</span></div>
+            <div class="bucket-controls">
+              <label>${t("lblCurrent")} <input type="number" step="1" data-bucket-cur="${b.bucket_index}" value="${cur}" /></label>
+              <label>${t("lblTarget")} <input type="number" step="1" data-bucket-tgt="${b.bucket_index}" value="${tgt}" /></label>
+              <button type="button" class="small" data-bucket-save="${b.bucket_index}">${t("btnSave")}</button>
+              <span class="bucket-status" id="bucket-status-${b.bucket_index}"></span>
+            </div>
           </div>
         `;
-        container.appendChild(div);
+      }).join("");
+    }
+
+    document.getElementById("buckets-container").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-bucket-save]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.bucketSave);
+      const cur = Number(document.querySelector(`[data-bucket-cur="${idx}"]`).value) || 0;
+      const tgt = Number(document.querySelector(`[data-bucket-tgt="${idx}"]`).value) || 1;
+      savingsBuckets = savingsBuckets.map((b) => b.bucket_index === idx ? { ...b, current_amount: cur, target_amount: tgt } : b);
+      saveLocalModule("buckets", savingsBuckets);
+      renderSavings();
+      const st = document.getElementById(`bucket-status-${idx}`);
+      if (st) st.textContent = t("msgSavedLocal");
+    });
+
+    // System Trading Mode Switch + Fear & Greed Gauge
+    const btnModeScheduled = document.getElementById("btn-mode-scheduled");
+    const btnModeAutomated = document.getElementById("btn-mode-automated");
+    const tradingScheduledBox = document.getElementById("trading-scheduled-box");
+    const tradingAutomatedBox = document.getElementById("trading-automated-box");
+
+    function setTradingMode(mode) {
+      const isScheduled = mode === "scheduled";
+      tradingScheduledBox.classList.toggle("hidden", !isScheduled);
+      tradingAutomatedBox.classList.toggle("hidden", isScheduled);
+      btnModeScheduled.classList.toggle("secondary", !isScheduled);
+      btnModeAutomated.classList.toggle("secondary", isScheduled);
+    }
+    btnModeScheduled.onclick = () => setTradingMode("scheduled");
+    btnModeAutomated.onclick = () => setTradingMode("automated");
+
+    async function loadFearGreedGauge() {
+      const valEl = document.getElementById("fng-val");
+      const labelEl = document.getElementById("fng-label");
+      const updatedEl = document.getElementById("fng-updated");
+      const arcEl = document.getElementById("fng-arc");
+      const needleEl = document.getElementById("fng-needle");
+      if (!valEl || !labelEl || !arcEl || !needleEl) return;
+
+      const cacheKey = "fng_cache_v1";
+      const now = Date.now();
+      let item = null;
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+        if (cached && now - cached.ts < 3600 * 1000) item = cached.data;
+      } catch {}
+
+      if (!item) {
+        try {
+          const res = await fetch("https://api.alternative.me/fng/?limit=1");
+          if (!res.ok) throw new Error("FNG fetch failed");
+          const json = await res.json();
+          item = json?.data?.[0] || null;
+          if (item) localStorage.setItem(cacheKey, JSON.stringify({ ts: now, data: item }));
+        } catch (err) {
+          console.error(err);
+          labelEl.textContent = "Unavailable";
+          return;
+        }
       }
+      if (!item) return;
 
-      document.getElementById("sav-total").textContent = totalSaved.toLocaleString(undefined, { maximumFractionDigits: 2 });
-    }
+      const val = Math.max(0, Math.min(100, Number(item.value) || 0));
+      const rad = ((180 - (val / 100) * 180) * Math.PI) / 180;
+      const r = 78;
+      const nx = 110 + r * Math.cos(rad);
+      const ny = 110 - r * Math.sin(rad);
 
-    // Other modules (Supabase if table exists, else localStorage)
-    async function loadModule(mod) {
-      const { data, error } = await db.from(mod).select("*").order("created_at", { ascending: false });
-      moduleData[mod] = error ? loadLocalModule(mod) : (data || []);
-    }
+      const colorMap = {
+        "Extreme Fear": "#dc2626",
+        "Fear": "#ea580c",
+        "Neutral": "#ca8a04",
+        "Greed": "#65a30d",
+        "Extreme Greed": "#16a34a"
+      };
+      const color = colorMap[item.value_classification] || "#7c3aed";
 
-    async function addModuleRow(mod, payload) {
-      const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), user_id: currentUserId, ...payload };
-      const { error } = await db.from(mod).insert(row);
-      if (error) {
-        const list = loadLocalModule(mod);
-        list.unshift(row);
-        saveLocalModule(mod, list);
-        moduleData[mod] = list;
-      } else {
-        await loadModule(mod);
+      valEl.textContent = String(val);
+      valEl.style.color = color;
+      labelEl.textContent = item.value_classification || "";
+      arcEl.setAttribute("stroke", color);
+      arcEl.style.strokeDashoffset = String(283 * (1 - val / 100));
+      needleEl.setAttribute("x2", nx.toFixed(1));
+      needleEl.setAttribute("y2", ny.toFixed(1));
+
+      if (updatedEl && item.timestamp) {
+        const d = new Date(Number(item.timestamp) * 1000);
+        updatedEl.textContent = `UTC: ${d.toISOString().slice(0, 10)}`;
       }
-      renderAllOtherModules();
     }
 
-    async function deleteModuleRow(mod, id) {
-      const { error } = await db.from(mod).delete().eq("id", id);
-      if (error) {
-        const list = loadLocalModule(mod).filter((r) => r.id !== id);
-        saveLocalModule(mod, list);
-        moduleData[mod] = list;
-      } else {
-        await loadModule(mod);
-      }
-      renderAllOtherModules();
-    }
-
-    async function loadAllOtherModules() {
-      await Promise.all(["trading", "school", "language", "book"].map(loadModule));
-      renderAllOtherModules();
-    }
-
-    // Trading
-    document.getElementById("trading-form").onsubmit = async (e) => {
+    // Trading / School / Language / Book
+    document.getElementById("trading-form").onsubmit = (e) => {
       e.preventDefault();
-      await addModuleRow("trading", {
+      moduleData.trading.unshift({
+        id: String(Date.now()),
+        date: document.getElementById("tr-date").value,
         strategy: document.getElementById("tr-strategy").value.trim(),
         symbol: document.getElementById("tr-symbol").value.trim().toUpperCase(),
         side: document.getElementById("tr-side").value,
-        pnl: parseFloat(document.getElementById("tr-pnl").value) || 0,
-        occurred_on: document.getElementById("tr-date").value,
+        pnl: Number(document.getElementById("tr-pnl").value) || 0,
         note: document.getElementById("tr-note").value.trim()
       });
-      document.getElementById("tr-pnl").value = "";
-      document.getElementById("tr-note").value = "";
+      saveLocalModule("trading", moduleData.trading);
+      e.target.reset();
+      document.getElementById("tr-date").value = todayStr;
+      renderTrading();
     };
-    function renderTrading() {
-      const tbody = document.getElementById("trading-list");
-      tbody.innerHTML = "";
-      let sum = 0, wins = 0;
-      for (const r of moduleData.trading) {
-        const pnl = Number(r.pnl || 0);
-        sum += pnl;
-        if (pnl > 0) wins++;
-        tbody.innerHTML += `
-          <tr>
-            <td>${r.occurred_on || "-"}</td>
-            <td>${escapeHtml(r.strategy)}</td>
-            <td>${escapeHtml(r.symbol)}</td>
-            <td>${escapeHtml(r.side)}</td>
-            <td class="${pnl >= 0 ? "income" : "expense"}">${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}</td>
-            <td>${escapeHtml(r.note || "")}</td>
-            <td><button class="danger" onclick="deleteModuleRow('trading', '${r.id}')">${t("btnDelete")}</button></td>
-          </tr>`;
-      }
-      const winRate = moduleData.trading.length ? Math.round((wins / moduleData.trading.length) * 100) : 0;
-      document.getElementById("tr-total-pnl").textContent = (sum >= 0 ? "+" : "") + sum.toFixed(2);
-      document.getElementById("tr-win-rate").textContent = `${winRate}%`;
-    }
 
-    // School
-    document.getElementById("school-form").onsubmit = async (e) => {
+    document.getElementById("school-form").onsubmit = (e) => {
       e.preventDefault();
-      await addModuleRow("school", {
+      moduleData.school.unshift({
+        id: String(Date.now()),
         course: document.getElementById("sc-course").value.trim(),
         task: document.getElementById("sc-task").value.trim(),
-        due_date: document.getElementById("sc-due").value || null,
+        due: document.getElementById("sc-due").value || "-",
         status: document.getElementById("sc-status").value
       });
-      document.getElementById("sc-task").value = "";
+      saveLocalModule("school", moduleData.school);
+      e.target.reset();
+      renderSchool();
     };
-    async function updateSchoolStatus(id, status) {
-      const { error } = await db.from("school").update({ status }).eq("id", id);
-      const item = moduleData.school.find((r) => r.id === id);
-      if (error) {
-        if (item) { item.status = status; saveLocalModule("school", moduleData.school); }
-      } else if (item) {
-        item.status = status;
-      }
-    }
-    function renderSchool() {
-      const tbody = document.getElementById("school-list");
-      tbody.innerHTML = "";
-      for (const r of moduleData.school) {
-        tbody.innerHTML += `
-          <tr>
-            <td>${r.due_date || "-"}</td>
-            <td>${escapeHtml(r.course)}</td>
-            <td>${escapeHtml(r.task)}</td>
-            <td>
-              <select onchange="updateSchoolStatus('${r.id}', this.value)">
-                <option value="todo" ${r.status === "todo" ? "selected" : ""}>${t("statusTodo")}</option>
-                <option value="doing" ${r.status === "doing" ? "selected" : ""}>${t("statusDoing")}</option>
-                <option value="done" ${r.status === "done" ? "selected" : ""}>${t("statusDone")}</option>
-              </select>
-            </td>
-            <td><button class="danger" onclick="deleteModuleRow('school', '${r.id}')">${t("btnDelete")}</button></td>
-          </tr>`;
-      }
-    }
 
-    // Language
-    document.getElementById("language-form").onsubmit = async (e) => {
+    document.getElementById("language-form").onsubmit = (e) => {
       e.preventDefault();
-      await addModuleRow("language", {
+      moduleData.language.unshift({
+        id: String(Date.now()),
         subject: document.getElementById("lang-subject").value.trim(),
-        hours: parseFloat(document.getElementById("lang-hours").value) || 0,
-        occurred_on: document.getElementById("lang-date").value,
+        hours: Number(document.getElementById("lang-hours").value) || 0,
+        date: document.getElementById("lang-date").value,
         note: document.getElementById("lang-note").value.trim()
       });
-      document.getElementById("lang-hours").value = "";
-      document.getElementById("lang-note").value = "";
+      saveLocalModule("language", moduleData.language);
+      e.target.reset();
+      document.getElementById("lang-date").value = todayStr;
+      renderLanguage();
     };
-    function renderLanguage() {
-      const tbody = document.getElementById("language-list");
-      tbody.innerHTML = "";
-      let total = 0;
-      for (const r of moduleData.language) {
-        const h = Number(r.hours || 0);
-        total += h;
-        tbody.innerHTML += `
-          <tr>
-            <td>${r.occurred_on || "-"}</td>
-            <td>${escapeHtml(r.subject)}</td>
-            <td>${h.toFixed(1)}</td>
-            <td>${escapeHtml(r.note || "")}</td>
-            <td><button class="danger" onclick="deleteModuleRow('language', '${r.id}')">${t("btnDelete")}</button></td>
-          </tr>`;
-      }
-      document.getElementById("lang-total-hours").textContent = total.toFixed(1);
-    }
 
-    // Book
-    document.getElementById("book-form").onsubmit = async (e) => {
+    document.getElementById("book-form").onsubmit = (e) => {
       e.preventDefault();
-      await addModuleRow("book", {
+      moduleData.book.unshift({
+        id: String(Date.now()),
         title: document.getElementById("bk-title").value.trim(),
         author: document.getElementById("bk-author").value.trim(),
         progress: document.getElementById("bk-progress").value.trim(),
         rating: Number(document.getElementById("bk-rating").value) || 5,
         note: document.getElementById("bk-note").value.trim()
       });
-      document.getElementById("bk-title").value = "";
-      document.getElementById("bk-progress").value = "";
-      document.getElementById("bk-note").value = "";
+      saveLocalModule("book", moduleData.book);
+      e.target.reset();
+      renderBook();
     };
+
+    function renderTrading() {
+      const rows = moduleData.trading;
+      const totalPnl = rows.reduce((s, r) => s + Number(r.pnl || 0), 0);
+      const wins = rows.filter((r) => Number(r.pnl) > 0).length;
+      const winRate = rows.length ? ((wins / rows.length) * 100).toFixed(1) : "0.0";
+      document.getElementById("tr-total-pnl").textContent = totalPnl.toFixed(2);
+      document.getElementById("tr-win-rate").textContent = `${winRate}%`;
+      document.getElementById("trading-list").innerHTML = rows.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.strategy)}</td>
+          <td>${escapeHtml(r.symbol)}</td>
+          <td>${escapeHtml(String(r.side).toUpperCase())}</td>
+          <td class="${Number(r.pnl) >= 0 ? "income" : "expense"}">${Number(r.pnl) >= 0 ? "+" : ""}${Number(r.pnl).toFixed(2)}</td>
+          <td>${escapeHtml(r.note || "")}</td>
+          <td><button type="button" class="danger" data-del-mod="trading" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSchool() {
+      document.getElementById("school-list").innerHTML = moduleData.school.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.due)}</td>
+          <td>${escapeHtml(r.course)}</td>
+          <td>${escapeHtml(r.task)}</td>
+          <td>${escapeHtml(r.status)}</td>
+          <td><button type="button" class="danger" data-del-mod="school" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderLanguage() {
+      const total = moduleData.language.reduce((s, r) => s + Number(r.hours || 0), 0);
+      document.getElementById("lang-total-hours").textContent = total.toFixed(1);
+      document.getElementById("language-list").innerHTML = moduleData.language.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.subject)}</td>
+          <td>${Number(r.hours).toFixed(1)}</td>
+          <td>${escapeHtml(r.note || "")}</td>
+          <td><button type="button" class="danger" data-del-mod="language" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
+        </tr>
+      `).join("");
+    }
+
     function renderBook() {
-      const tbody = document.getElementById("book-list");
-      tbody.innerHTML = "";
-      for (const r of moduleData.book) {
-        const stars = "★".repeat(Number(r.rating || 0)) + "☆".repeat(Math.max(0, 5 - Number(r.rating || 0)));
-        tbody.innerHTML += `
-          <tr>
-            <td>${escapeHtml(r.title)}</td>
-            <td>${escapeHtml(r.author || "-")}</td>
-            <td>${escapeHtml(r.progress || "-")}</td>
-            <td>${stars}</td>
-            <td>${escapeHtml(r.note || "")}</td>
-            <td><button class="danger" onclick="deleteModuleRow('book', '${r.id}')">${t("btnDelete")}</button></td>
-          </tr>`;
-      }
+      document.getElementById("book-list").innerHTML = moduleData.book.map((r) => `
+        <tr>
+          <td>${escapeHtml(r.title)}</td>
+          <td>${escapeHtml(r.author || "")}</td>
+          <td>${escapeHtml(r.progress || "")}</td>
+          <td>${"★".repeat(r.rating || 0)}${"☆".repeat(5 - (r.rating || 0))}</td>
+          <td>${escapeHtml(r.note || "")}</td>
+          <td><button type="button" class="danger" data-del-mod="book" data-id="${escapeHtml(r.id)}">${t("btnDelete")}</button></td>
+        </tr>
+      `).join("");
     }
 
     function renderAllOtherModules() {
-      renderTrading(); renderSchool(); renderLanguage(); renderBook();
+      renderTrading();
+      renderSchool();
+      renderLanguage();
+      renderBook();
     }
 
-    syncCategoryOptions(false);
+    function loadAllOtherModules() {
+      moduleData.trading = loadLocalModule("trading");
+      moduleData.school = loadLocalModule("school");
+      moduleData.language = loadLocalModule("language");
+      moduleData.book = loadLocalModule("book");
+      renderAllOtherModules();
+    }
+
+    appSection.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del-mod]");
+      if (!btn) return;
+      const mod = btn.dataset.delMod;
+      const id = btn.dataset.id;
+      moduleData[mod] = (moduleData[mod] || []).filter((r) => r.id !== id);
+      saveLocalModule(mod, moduleData[mod]);
+      renderAllOtherModules();
+    });
+
+    // Init
     applyLanguage(currentLang);
+    loadFearGreedGauge();
   </script>
 </body>
 </html>
+
 
 
 
