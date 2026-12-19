@@ -31,7 +31,8 @@ const panels = {
   trading: document.getElementById("panel-trading"),
   school: document.getElementById("panel-school"),
   language: document.getElementById("panel-language"),
-  book: document.getElementById("panel-book")
+  book: document.getElementById("panel-book"),
+  score: document.getElementById("panel-score")
 };
 
 tabButtons.forEach((btn) => {
