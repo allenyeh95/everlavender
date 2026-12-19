@@ -92,13 +92,21 @@
       </table>
     </div>
 
-    <!-- Planner Tab -->
+        <!-- Planner Tab -->
     <div id="panel-plan" class="card hidden">
       <h3 data-i18n="addPlanTitle">Add Plan</h3>
       <form id="plan-form">
         <div class="row">
-          <input id="plan-title" type="text" data-i18n-placeholder="planPlaceholder" placeholder="Plan description" required />
+          <select id="plan-category" required>
+            <option value="school" data-i18n="scoreCatSchool">School</option>
+            <option value="book" data-i18n="scoreCatBook">Book</option>
+            <option value="exercise" data-i18n="scoreCatExercise">Exercise</option>
+            <option value="trading" data-i18n="scoreCatTrading">Trading</option>
+            <option value="language" data-i18n="scoreCatLanguage">Language</option>
+          </select>
           <input id="plan-date" type="date" />
+          <input id="plan-title" type="text" data-i18n-placeholder="planPlaceholder" placeholder="Plan description" required />
+          <input id="plan-score" type="number" min="0" max="50" step="0.5" value="1" data-i18n-placeholder="planScorePlaceholder" placeholder="Score" style="width:92px; flex:0 0 auto;" />
           <select id="plan-status">
             <option value="todo" data-i18n="statusTodo">To Do</option>
             <option value="doing" data-i18n="statusDoing">In Progress</option>
@@ -113,6 +121,7 @@
           <tr>
             <th data-i18n="thTargetDate">Target Date</th>
             <th data-i18n="thDescription">Description</th>
+            <th data-i18n="thScore">Score</th>
             <th data-i18n="thStatus">Status</th>
             <th data-i18n="thAction">Action</th>
           </tr>
@@ -120,6 +129,7 @@
         <tbody id="plan-list"></tbody>
       </table>
     </div>
+
 
     <!-- Savings Tab (Financial Buckets Overview) -->
     <div id="panel-savings" class="card hidden">
