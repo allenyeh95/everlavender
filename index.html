@@ -438,7 +438,8 @@
     const authMsg = document.getElementById("auth-msg");
     const userEmailEl = document.getElementById("user-email");
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const _now = new Date();
+    const todayStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
     document.getElementById("tx-date").value = todayStr;
     document.getElementById("tr-date").value = todayStr;
     document.getElementById("lang-date").value = todayStr;
@@ -553,9 +554,9 @@
         loadAllOtherModules();
       } else {
         currentUserId = null;
-        authSection.classList.remove("hidden");
-        appSection.classList.add("hidden");
         cachedTx = []; cachedPlans = [];
+        // Not signed in (or just signed out): go to the login page
+        location.replace("login.html");
       }
     });
 
@@ -683,7 +684,9 @@
 
     async function updatePlanStatus(id, status) {
       const { error } = await db.from("plans").update({ status }).eq("id", id);
-      if (error) alert(t("errUpdateStatus") + error.message);
+      if (error) return alert(t("errUpdateStatus") + error.message);
+      const item = cachedPlans.find((r) => r.id === id);
+      if (item) item.status = status;
     }
 
     async function deletePlan(id) {
@@ -904,9 +907,11 @@
     };
     async function updateSchoolStatus(id, status) {
       const { error } = await db.from("school").update({ status }).eq("id", id);
+      const item = moduleData.school.find((r) => r.id === id);
       if (error) {
-        const item = moduleData.school.find((r) => r.id === id);
         if (item) { item.status = status; saveLocalModule("school", moduleData.school); }
+      } else if (item) {
+        item.status = status;
       }
     }
     function renderSchool() {
@@ -1001,7 +1006,6 @@
   </script>
 </body>
 </html>
-
 
 
 
