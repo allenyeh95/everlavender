@@ -97,3 +97,81 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
 .book-note-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .book-note-row input { flex: 1; min-width: 180px; padding: 5px 8px; font-size: 13px; }
 
+/* Score Vertical Bars */
+.score-columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(110px, 1fr));
+  gap: 16px;
+  align-items: end;
+  margin-top: 16px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.score-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.score-box {
+  width: 68px;
+  text-align: center;
+  border: 2px solid #334155;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-weight: 700;
+  font-size: 16px;
+  background: #faf5ff;
+  color: #3b0764;
+}
+.score-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 260px;
+  width: 100%;
+  justify-content: center;
+}
+.score-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #475569;
+  padding: 2px 0;
+  user-select: none;
+}
+.score-track {
+  width: 64px;
+  height: 100%;
+  border: 2px solid #334155;
+  border-radius: 4px;
+  background: #fff;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+.score-fill {
+  width: 100%;
+  background: #b9a4f0;
+  transition: height 0.25s ease;
+}
+.score-label {
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 14px;
+}
+.score-actions {
+  display: flex;
+  gap: 8px;
+}
+.score-actions button {
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
+
