@@ -33,6 +33,7 @@ function renderPlans(data) {
       <td>
         <select onchange="updatePlanStatus('${row.id}', this.value)">
           <option value="todo" ${row.status === "todo" ? "selected" : ""}>${t("statusTodo")}</option>
+          <option value="emergency" ${row.status === "emergency" ? "selected" : ""}>${t("statusEmergency")}</option>
           <option value="doing" ${row.status === "doing" ? "selected" : ""}>${t("statusDoing")}</option>
           <option value="done" ${row.status === "done" ? "selected" : ""}>${t("statusDone")}</option>
         </select>
