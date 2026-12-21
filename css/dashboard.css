@@ -324,6 +324,23 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
   white-space: pre-wrap;
   word-break: break-word;
 }
+.school-banner-box {
+  margin: 14px 0 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #faf5ff;
+  max-width: 100%;
+}
+
+.school-banner-box img {
+  display: block;
+  width: 100%;
+  max-height: 220px; /* 嫌太高可改 160px 或 180px */
+  object-fit: cover;
+  object-position: center;
+}
+
 
 
 
