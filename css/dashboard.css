@@ -177,8 +177,14 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap; /* 強制在同一列，不掉到下面 */
 }
+
+.score-title-wrap h3,
+.score-period-text {
+  white-space: nowrap;
+}
+
 .score-period-text {
   font-size: 14px;
   color: #475569;
