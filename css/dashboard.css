@@ -332,6 +332,20 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
   background: #faf5ff;
   max-width: 100%;
 }
+.school-entry-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.school-note-input {
+  flex: 1 1 220px;
+  min-width: 160px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
 
 .school-banner-box img {
   display: block;
