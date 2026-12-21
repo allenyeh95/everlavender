@@ -13,6 +13,8 @@ scoreCategories: {
   language: "Language"
 },
     authTitle: "Sign In / Sign Up", emailPlaceholder: "Email",
+    schoolHistoryTitle: "History",
+msgNoSchoolHistory: "No history yet.",
     btnBuilding: "Building",
 buildingTitle: "Building",
 buildingDesc: "Strategies currently in development / backtesting.",
@@ -75,6 +77,8 @@ scoreCategories: {
   language: "Language"
 },
     authTitle: "登入 / 註冊", emailPlaceholder: "Email",
+    schoolHistoryTitle: "歷史紀錄",
+msgNoSchoolHistory: "尚無紀錄。",
     btnBuilding: "Building",
 buildingTitle: "Building（開發中）",
 buildingDesc: "這裡可以放正在開發或回測中的策略。",
