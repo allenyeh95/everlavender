@@ -213,30 +213,28 @@
       <h3 data-i18n="schoolTitle">School Tracker</h3>
       <form id="school-form">
         <div class="row">
-          <input id="sc-course" type="text" data-i18n-placeholder="scCoursePh" placeholder="Course (e.g., Operations Research)" required />
-          <input id="sc-task" type="text" data-i18n-placeholder="scTaskPh" placeholder="Assignment / Exam" required />
-          <input id="sc-due" type="date" />
-          <select id="sc-status">
-            <option value="todo" data-i18n="statusTodo">To Do</option>
-            <option value="doing" data-i18n="statusDoing">In Progress</option>
-            <option value="done" data-i18n="statusDone">Done</option>
+          <div class="school-course-wrap">
+            <select id="sc-course" required></select>
+            <button type="button" id="btn-sc-add-course" class="secondary small" title="Add course" aria-label="Add course">+</button>
+          </div>
+          <input id="sc-date" type="date" required />
+          <select id="sc-action">
+            <option value="Learned">Learned</option>
+            <option value="Use">Use</option>
           </select>
+          <input id="sc-note" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Note (unlimited)" />
           <button type="submit" data-i18n="btnAdd">Add</button>
         </div>
       </form>
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="thDueDate">Due Date</th>
-            <th data-i18n="thCourse">Course</th>
-            <th data-i18n="thTask">Task</th>
-            <th data-i18n="thStatus">Status</th>
-            <th data-i18n="thAction">Action</th>
-          </tr>
-        </thead>
-        <tbody id="school-list"></tbody>
-      </table>
+
+      <div class="school-banner-box">
+        <img src="images/learnuse.png" alt="學以致用" />
+      </div>
+
+      <h4 class="book-section-title" data-i18n="schoolHistoryTitle">History</h4>
+      <div id="school-history" class="school-history-list"></div>
     </div>
+
 
     <!-- Language Tab -->
     <div id="panel-language" class="card hidden">
