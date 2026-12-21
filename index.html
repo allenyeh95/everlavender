@@ -267,25 +267,42 @@
 
     <!-- Book Tab -->
     <div id="panel-book" class="card hidden">
-      <h3 data-i18n="bookTitle">Reading Log</h3>
-      <form id="book-form">
-        <div class="row">
-          <input id="bk-title" type="text" data-i18n-placeholder="bkTitlePh" placeholder="Book title" required />
-          <input id="bk-author" type="text" data-i18n-placeholder="bkAuthorPh" placeholder="Author" />
-          <input id="bk-progress" type="text" data-i18n-placeholder="bkProgressPh" placeholder="Progress (e.g., 30/350)" />
-          <select id="bk-rating">
-            <option value="5">★★★★★ (5)</option>
-            <option value="4">★★★★☆ (4)</option>
-            <option value="3">★★★☆☆ (3)</option>
-            <option value="2">★★☆☆☆ (2)</option>
-            <option value="1">★☆☆☆☆ (1)</option>
-          </select>
+      <div class="header-bar" style="margin-bottom: 12px;">
+        <div class="score-title-wrap">
+          <h3 style="margin:0;" data-i18n="bookTitle">Reading Log</h3>
+          <button
+            type="button"
+            id="btn-book-toggle-form"
+            class="icon-edit-btn"
+            title="Add book"
+            aria-label="Toggle reading log form"
+            aria-expanded="false"
+          >
+            +
+          </button>
         </div>
-        <div class="row">
-          <input id="bk-note" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Note (optional)" />
-          <button type="submit" data-i18n="btnAdd">Add</button>
-        </div>
-      </form>
+      </div>
+
+      <div id="book-form-panel" class="book-form-panel hidden">
+        <form id="book-form">
+          <div class="row">
+            <input id="bk-title" type="text" data-i18n-placeholder="bkTitlePh" placeholder="Book title" required />
+            <input id="bk-author" type="text" data-i18n-placeholder="bkAuthorPh" placeholder="Author" />
+            <input id="bk-progress" type="text" data-i18n-placeholder="bkProgressPh" placeholder="Progress (e.g., 30/350)" />
+            <select id="bk-rating">
+              <option value="5">★★★★★ (5)</option>
+              <option value="4">★★★★☆ (4)</option>
+              <option value="3">★★★☆☆ (3)</option>
+              <option value="2">★★☆☆☆ (2)</option>
+              <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+          </div>
+          <div class="row" style="margin-bottom:0;">
+            <input id="bk-note" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Note (optional)" />
+            <button type="submit" data-i18n="btnAdd">Add</button>
+          </div>
+        </form>
+      </div>
 
       <h4 class="book-section-title" data-i18n="bookInProgressTitle">In Progress</h4>
       <div id="book-progress-list" class="book-progress-list"></div>
@@ -306,7 +323,7 @@
       </table>
     </div>
 
-        <!-- Score Tab -->
+    <!-- Score Tab -->
     <div id="panel-score" class="card hidden">
       <div class="header-bar" style="margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
         <div class="score-title-wrap">
@@ -351,7 +368,7 @@
 
       <div id="score-columns" class="score-columns"></div>
     </div>
-
+  </div>
 
   <!-- 核心設定與語系（必須最先載入） -->
   <script src="js/config.js"></script>
@@ -371,6 +388,7 @@
   <script src="js/auth.js"></script>
 </body>
 </html>
+
 
 
 
