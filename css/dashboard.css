@@ -77,6 +77,13 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
 
 /* Book In Progress & Reading History */
 .book-section-title { margin: 18px 0 10px; color: #3b0764; font-size: 16px; }
+.book-form-panel:not(.hidden) {
+  margin: 10px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #faf5ff;
+}
 .book-progress-list { display: flex; flex-direction: column; gap: 14px; }
 .book-progress-item {
   border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #faf5ff;
