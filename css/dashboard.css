@@ -14,7 +14,7 @@ button:hover { opacity: 0.92; }
 button.secondary { background: #64748b; }
 button.danger { background: #dc2626; padding: 4px 8px; font-size: 12px; }
 button.small { padding: 6px 10px; font-size: 13px; }
-.hidden { display: none; }
+.hidden { display: none !important; }
 .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .tabs button { background: #ddd6fe; color: #3b0764; }
 .tabs button.active { background: #5b21b6; color: #fff; }
@@ -209,7 +209,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
   color: #3b0764;
   border-color: #94a3b8;
 }
-.score-period-editor {
+.score-period-editor:not(.hidden) {
   display: flex;
   align-items: center;
   gap: 8px;
