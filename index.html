@@ -241,32 +241,32 @@
     </div>
 
 
-    <!-- Language Tab -->
+        <!-- Language Tab -->
     <div id="panel-language" class="card hidden">
       <h3 data-i18n="languageTitle">Language Study Log</h3>
       <form id="language-form">
         <div class="row">
-          <input id="lang-subject" type="text" data-i18n-placeholder="langSubjectPh" placeholder="Language (e.g., English, Japanese)" required />
-          <input id="lang-hours" type="number" step="0.1" data-i18n-placeholder="langHoursPh" placeholder="Hours" required />
+          <div class="school-course-wrap">
+            <select id="lang-language" required></select>
+            <button type="button" id="btn-lang-add-course" class="secondary small" title="Add language" aria-label="Add language">+</button>
+          </div>
           <input id="lang-date" type="date" required />
-          <input id="lang-note" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Note (optional)" />
+          <select id="lang-category">
+            <option value="ometv">ometv</option>
+            <option value="articles">articles</option>
+            <option value="video">video</option>
+            <option value="grammar">grammar</option>
+            <option value="word">word</option>
+          </select>
+          <input id="lang-note" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Note (unlimited)" />
           <button type="submit" data-i18n="btnAdd">Add</button>
         </div>
       </form>
-      <div class="msg"><span data-i18n="langTotalHours">Total Study Hours:</span> <strong id="lang-total-hours">0.0</strong></div>
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="thDate">Date</th>
-            <th data-i18n="thLanguage">Language</th>
-            <th data-i18n="thHours">Hours</th>
-            <th data-i18n="thNote">Note</th>
-            <th data-i18n="thAction">Action</th>
-          </tr>
-        </thead>
-        <tbody id="language-list"></tbody>
-      </table>
+
+      <h4 class="book-section-title" data-i18n="languageHistoryTitle">History</h4>
+      <div id="language-history" class="school-history-list"></div>
     </div>
+
 
     <!-- Book Tab -->
     <div id="panel-book" class="card hidden">
