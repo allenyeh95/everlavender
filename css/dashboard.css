@@ -29,7 +29,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
 .income { color: #15803d; font-weight: 600; }
 .expense { color: #b91c1c; font-weight: 600; }
 .msg { margin-top: 8px; font-size: 13px; color: #475569; }
-.header-bar { display: flex; justify-content: space-between; align-items: center; }
+.header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap;
+  gap: 12px;}
 .tx-summary-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .tx-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
