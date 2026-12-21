@@ -20,6 +20,31 @@ function isBookFinished(r) {
   return total > 0 && current >= total;
 }
 
+function toggleBookForm(forceOpen) {
+  const panel = document.getElementById("book-form-panel");
+  const btn = document.getElementById("btn-book-toggle-form");
+  if (!panel) return;
+
+  const shouldOpen =
+    typeof forceOpen === "boolean" ? forceOpen : panel.classList.contains("hidden");
+
+  panel.classList.toggle("hidden", !shouldOpen);
+  if (btn) {
+    btn.setAttribute("aria-expanded", String(shouldOpen));
+    btn.textContent = shouldOpen ? "×" : "+";
+  }
+
+  if (shouldOpen) {
+    document.getElementById("bk-title")?.focus();
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#btn-book-toggle-form")) {
+    toggleBookForm();
+  }
+});
+
 document.getElementById("book-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const rawProgress = document.getElementById("bk-progress").value.trim() || "0/0";
@@ -34,8 +59,10 @@ document.getElementById("book-form")?.addEventListener("submit", async (e) => {
     finished: false
   });
   document.getElementById("bk-title").value = "";
+  document.getElementById("bk-author").value = "";
   document.getElementById("bk-progress").value = "";
   document.getElementById("bk-note").value = "";
+  toggleBookForm(false);
 });
 
 async function updateBookProgress(id, currentVal, totalVal, noteVal) {
@@ -144,4 +171,3 @@ function renderBook() {
     }
   }
 }
-
