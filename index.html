@@ -306,10 +306,26 @@
       </table>
     </div>
 
-    <!-- Score Tab -->
+        <!-- Score Tab -->
     <div id="panel-score" class="card hidden">
       <div class="header-bar" style="margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
-        <h3 style="margin:0;" data-i18n="scoreTitle">Score Tracker</h3>
+        <div class="score-title-wrap">
+          <h3 style="margin:0;" data-i18n="scoreTitle">Score Tracker</h3>
+          <span id="score-period-text" class="score-period-text">(2027/1/1~2027/2/1)</span>
+          <button
+            type="button"
+            id="btn-score-edit-period"
+            class="icon-edit-btn"
+            title="Edit date range"
+            aria-label="Edit date range"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+        </div>
+
         <div class="row" style="margin:0;">
           <label style="display:flex; align-items:center; gap:6px; font-size:13px;">
             <span data-i18n="scoreStepLabel">Step:</span>
@@ -318,9 +334,24 @@
           <button type="button" id="btn-score-reset" class="secondary small" data-i18n="btnReset">Reset</button>
         </div>
       </div>
+
+      <div id="score-period-editor" class="score-period-editor hidden">
+        <label>
+          <span>Start</span>
+          <input id="score-start-date" type="date" />
+        </label>
+        <span>~</span>
+        <label>
+          <span>End</span>
+          <input id="score-end-date" type="date" />
+        </label>
+        <button type="button" id="btn-score-save-period" class="small">Save</button>
+        <button type="button" id="btn-score-cancel-period" class="secondary small">Cancel</button>
+      </div>
+
       <div id="score-columns" class="score-columns"></div>
     </div>
-  </div>
+
 
   <!-- 核心設定與語系（必須最先載入） -->
   <script src="js/config.js"></script>
