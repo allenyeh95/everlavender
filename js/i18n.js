@@ -1,6 +1,6 @@
 const I18N = {
   en: {
-    htmlLang: "en", pageTitle: "Dashboard", appTitle: "Dashboard",
+    htmlLang: "en", pageTitle: "Dashboard", appTitle: "everlavender",
     tabScore: "Score",
 scoreTitle: "Score Tracker",
 scoreStepLabel: "Step:",
@@ -64,7 +64,7 @@ buildingDesc: "Strategies currently in development / backtesting.",
     errAddPlan: "Failed to add plan: ", errUpdateStatus: "Failed to update status: ", errDeletePlan: "Failed to delete plan: "
   },
   zh: {
-    htmlLang: "zh-Hant", pageTitle: "Dashboard", appTitle: "Dashboard",
+    htmlLang: "zh-Hant", pageTitle: "Dashboard", appTitle: "everlavender",
     tabScore: "分數",
 scoreTitle: "分數追蹤（0–50）",
 scoreStepLabel: "增減幅度：",
