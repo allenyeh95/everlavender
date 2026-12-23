@@ -106,7 +106,12 @@ async function loadPnlCalendar() {
     .maybeSingle();
 
   if (accountError) {
-    setPnlStatus(accountError.message, true);
+    const detail = accountError.message || "";
+    if (/permission denied|row level security/i.test(detail)) {
+      setPnlStatus(t("hlSetupRlsRequired"), true);
+    } else {
+      setPnlStatus(detail, true);
+    }
     return;
   }
 

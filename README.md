@@ -20,6 +20,8 @@ absolute sum of negative daily net PnL.
 2. Apply `supabase/migrations/20261223000000_hyperliquid_pnl.sql` with
    `supabase db push` or the SQL editor, then deploy the function with
    `supabase functions deploy sync-hyperliquid-pnl`.
+   If the tables already exist but reads or saves show `permission denied`,
+   apply `supabase/migrations/20261223130000_hyperliquid_pnl_rls_fix.sql`.
 3. In the SQL editor, enable `pg_cron` and `pg_net`, then save the project URL
    and service-role key in Vault. Replace the placeholders with your project's
    values; do not commit the service-role key.
