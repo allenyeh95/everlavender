@@ -10,6 +10,7 @@ const corsHeaders = {
 const MAX_FILLS_PER_RESPONSE = 2000;
 const INITIAL_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const MIN_WINDOW_MS = 60 * 1000;
+const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 type HyperliquidFill = {
   tid: number;
@@ -104,8 +105,8 @@ Deno.serve(async (request) => {
     }
 
     const startTime = account.last_synced_at
-      ? Math.max(Date.parse(account.sync_from + "T00:00:00Z"), Date.parse(account.last_synced_at) - 2 * 86400000)
-      : Date.parse(account.sync_from + "T00:00:00Z");
+      ? Math.max(Date.parse(`${account.sync_from}T00:00:00+08:00`), Date.parse(account.last_synced_at) - 2 * 86400000)
+      : Date.parse(`${account.sync_from}T00:00:00+08:00`);
     const endTime = Date.now();
     if (!Number.isFinite(startTime) || startTime > endTime) {
       return jsonResponse({ error: "The import start date must not be in the future" }, 400);
@@ -134,7 +135,7 @@ Deno.serve(async (request) => {
       wallet_address: account.wallet_address.toLowerCase(),
       trade_id: tradeId,
       trade_time: new Date(fill.time).toISOString(),
-      trade_date: new Date(fill.time).toISOString().slice(0, 10),
+      trade_date: new Date(fill.time + TAIPEI_OFFSET_MS).toISOString().slice(0, 10),
       coin: fill.coin,
       closed_pnl: Number(fill.closedPnl),
       fee: Number(fill.fee)

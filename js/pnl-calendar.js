@@ -1,5 +1,6 @@
-let pnlCalendarMonth = new Date();
-pnlCalendarMonth = new Date(Date.UTC(pnlCalendarMonth.getUTCFullYear(), pnlCalendarMonth.getUTCMonth(), 1));
+const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
+const taipeiToday = new Date(Date.now() + TAIPEI_OFFSET_MS);
+let pnlCalendarMonth = new Date(Date.UTC(taipeiToday.getUTCFullYear(), taipeiToday.getUTCMonth(), 1));
 
 const hlAccountForm = document.getElementById("hl-account-form");
 const hlWalletInput = document.getElementById("hl-wallet");

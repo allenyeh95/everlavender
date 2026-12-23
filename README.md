@@ -6,7 +6,7 @@ Managing Oneself
 
 The System Trading tab includes a My account view. Enter a public Hyperliquid
 wallet address and the earliest date to import. As in the supplied CSV calendar,
-the calendar sums `closedPnl` by UTC trade date without subtracting fees.
+the calendar sums `closedPnl` by Taiwan (UTC+8) trade date without subtracting fees.
 Monthly profit factor is the sum of positive daily `closedPnl` divided by the
 absolute sum of negative daily `closedPnl`. Each fill is stored with its wallet
 address so changing wallets never mixes their PnL. Use **Sync now** for the
