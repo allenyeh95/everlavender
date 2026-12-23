@@ -30,21 +30,22 @@ function renderPnlCalendar(rows) {
 
   for (const row of rows) {
     const day = String(row.trade_date);
-    const netPnl = Number(row.closed_pnl || 0) - Number(row.fee || 0);
-    dailyPnl.set(day, (dailyPnl.get(day) || 0) + netPnl);
+    const closedPnl = Number(row.closed_pnl || 0);
+    dailyPnl.set(day, Number(((dailyPnl.get(day) || 0) + closedPnl).toFixed(2)));
     tradeDates.add(day);
   }
 
-  const monthlyTotal = [...dailyPnl.values()].reduce((sum, value) => sum + value, 0);
+  const monthlyTotal = Number([...dailyPnl.values()]
+    .reduce((sum, value) => Number((sum + value).toFixed(2)), 0).toFixed(2));
   const winningDays = [...dailyPnl.values()].filter((value) => value > 0).length;
   const tradeDays = tradeDates.size;
   const winRate = tradeDays ? Math.round((winningDays / tradeDays) * 100) : 0;
   const grossProfitableDays = [...dailyPnl.values()]
     .filter((value) => value > 0)
-    .reduce((sum, value) => sum + value, 0);
+    .reduce((sum, value) => Number((sum + value).toFixed(2)), 0);
   const grossLosingDays = [...dailyPnl.values()]
     .filter((value) => value < 0)
-    .reduce((sum, value) => sum + Math.abs(value), 0);
+    .reduce((sum, value) => Number((sum + Math.abs(value)).toFixed(2)), 0);
   const profitFactor = grossLosingDays
     ? (grossProfitableDays / grossLosingDays).toFixed(2)
     : grossProfitableDays ? "∞" : "—";
@@ -130,7 +131,8 @@ async function loadPnlCalendar() {
   )));
   const { data: rows, error: tradesError } = await db
     .from("hyperliquid_trades")
-    .select("trade_date, closed_pnl, fee")
+    .select("trade_date, closed_pnl")
+    .eq("wallet_address", account?.wallet_address || "")
     .gte("trade_date", startDate)
     .lt("trade_date", endDate);
 

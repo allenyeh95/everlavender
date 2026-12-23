@@ -131,6 +131,7 @@ Deno.serve(async (request) => {
 
     const rows = [...uniqueFills.entries()].map(([tradeId, fill]) => ({
       user_id: account.user_id,
+      wallet_address: account.wallet_address.toLowerCase(),
       trade_id: tradeId,
       trade_time: new Date(fill.time).toISOString(),
       trade_date: new Date(fill.time).toISOString().slice(0, 10),

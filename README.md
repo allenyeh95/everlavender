@@ -5,13 +5,14 @@ Managing Oneself
 ## Hyperliquid PnL calendar
 
 The System Trading tab includes a My account view. Enter a public Hyperliquid
-wallet address and the earliest date to import. The calendar groups realized
-PnL minus fees by UTC trade date. Use **Sync now** for the initial import; later
-updates can run daily through Supabase. No exchange API secret or signing key
-is needed. Hyperliquid does not provide a scheduled CSV export endpoint, so
-the sync reads the equivalent public fills API data directly.
-Monthly profit factor is the sum of positive daily net PnL divided by the
-absolute sum of negative daily net PnL.
+wallet address and the earliest date to import. As in the supplied CSV calendar,
+the calendar sums `closedPnl` by UTC trade date without subtracting fees.
+Monthly profit factor is the sum of positive daily `closedPnl` divided by the
+absolute sum of negative daily `closedPnl`. Each fill is stored with its wallet
+address so changing wallets never mixes their PnL. Use **Sync now** for the
+initial import; later updates can run daily through Supabase. No exchange API
+secret or signing key is needed. Hyperliquid does not provide a scheduled CSV
+export endpoint, so the sync reads the equivalent public fills API data directly.
 
 ### Supabase setup
 
@@ -22,6 +23,8 @@ absolute sum of negative daily net PnL.
    `supabase functions deploy sync-hyperliquid-pnl`.
    If the tables already exist but reads or saves show `permission denied`,
    apply `supabase/migrations/20261223130000_hyperliquid_pnl_rls_fix.sql`.
+   Apply `supabase/migrations/20261223140000_hyperliquid_wallet_pnl.sql` to
+   separate PnL by wallet and trigger a clean re-sync from the selected start date.
 3. In the SQL editor, enable `pg_cron` and `pg_net`, then save the project URL
    and service-role key in Vault. Replace the placeholders with your project's
    values; do not commit the service-role key.
