@@ -144,6 +144,7 @@
       <div class="header-bar" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
         <h3 style="margin:0;" data-i18n="tradingTitle">System Trading Log</h3>
         <div class="row" style="margin:0;">
+          <button type="button" id="btn-mode-account" class="small secondary" data-i18n="btnMyAccount">My account</button>
           <button type="button" id="btn-mode-building" class="small secondary" data-i18n="btnBuilding">Building</button>
           <button type="button" id="btn-mode-scheduled" class="small secondary" data-i18n="btnScheduledTrade">Scheduled trade</button>
           <button type="button" id="btn-mode-automated" class="small" data-i18n="btnAutomatedTrade">Automated trade</button>
@@ -154,6 +155,30 @@
         <div class="fng-title" data-i18n="fngWidgetTitle">Crypto Fear &amp; Greed Index</div>
         <img id="fng-img" alt="Latest Crypto Fear & Greed Index" />
       </div>
+
+      <section id="trading-account-box" class="trading-sub-box hidden">
+        <form id="hl-account-form">
+          <div class="row">
+            <input id="hl-wallet" type="text" maxlength="42" autocomplete="off" spellcheck="false"
+              data-i18n-placeholder="hlWalletPlaceholder" placeholder="Hyperliquid wallet address (0x...)"
+              aria-label="Hyperliquid wallet address" required />
+            <label class="pnl-date-label"><span data-i18n="hlImportFrom">Import history from</span>
+              <input id="hl-sync-from" type="date" aria-label="Import history from" required />
+            </label>
+            <button type="submit" data-i18n="btnSave">Save</button>
+            <button type="button" id="btn-hl-sync" class="secondary" data-i18n="btnSyncNow">Sync now</button>
+          </div>
+        </form>
+        <p id="hl-sync-status" class="msg" role="status" aria-live="polite"></p>
+        <div class="pnl-calendar-header">
+          <button type="button" id="btn-pnl-prev" class="secondary small" data-i18n="btnPreviousMonth" aria-label="Previous month">‹</button>
+          <h3 id="pnl-month-label"></h3>
+          <button type="button" id="btn-pnl-next" class="secondary small" data-i18n="btnNextMonth" aria-label="Next month">›</button>
+        </div>
+        <div id="pnl-month-summary" class="pnl-month-summary"></div>
+        <div class="pnl-calendar-grid" id="pnl-weekdays"></div>
+        <div class="pnl-calendar-grid" id="pnl-calendar" aria-live="polite"></div>
+      </section>
 
       <div id="trading-building-box" class="trading-sub-box hidden">
         <div style="font-weight:700; margin-bottom:6px;" data-i18n="buildingTitle">Building</div>
@@ -383,6 +408,7 @@
   <script src="js/plan.js"></script>
   <script src="js/savings.js"></script>
   <script src="js/trading.js"></script>
+  <script src="js/pnl-calendar.js"></script>
   <script src="js/school.js"></script>
   <script src="js/language.js"></script>
   <script src="js/book.js"></script>

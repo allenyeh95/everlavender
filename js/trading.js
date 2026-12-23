@@ -10,21 +10,27 @@ if (fngImg) {
 const btnModeBuilding = document.getElementById("btn-mode-building");
 const btnModeScheduled = document.getElementById("btn-mode-scheduled");
 const btnModeAutomated = document.getElementById("btn-mode-automated");
+const btnModeAccount = document.getElementById("btn-mode-account");
 
 const boxBuilding = document.getElementById("trading-building-box");
 const boxScheduled = document.getElementById("trading-scheduled-box");
 const boxAutomated = document.getElementById("trading-automated-box");
+const boxAccount = document.getElementById("trading-account-box");
 
 function setTradingMode(mode) {
+  btnModeAccount?.classList.toggle("secondary", mode !== "account");
   btnModeBuilding?.classList.toggle("secondary", mode !== "building");
   btnModeScheduled?.classList.toggle("secondary", mode !== "scheduled");
   btnModeAutomated?.classList.toggle("secondary", mode !== "automated");
 
+  boxAccount?.classList.toggle("hidden", mode !== "account");
   boxBuilding?.classList.toggle("hidden", mode !== "building");
   boxScheduled?.classList.toggle("hidden", mode !== "scheduled");
   boxAutomated?.classList.toggle("hidden", mode !== "automated");
+  if (mode === "account" && typeof loadPnlCalendar === "function") loadPnlCalendar();
 }
 
+btnModeAccount?.addEventListener("click", () => setTradingMode("account"));
 btnModeBuilding?.addEventListener("click", () => setTradingMode("building"));
 btnModeScheduled?.addEventListener("click", () => setTradingMode("scheduled"));
 btnModeAutomated?.addEventListener("click", () => setTradingMode("automated"));

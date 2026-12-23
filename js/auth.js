@@ -40,7 +40,13 @@ tabButtons.forEach((btn) => {
     const target = btn.dataset.tab;
     tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
     Object.entries(panels).forEach(([key, el]) => el?.classList.toggle("hidden", key !== target));
-    if (target === "trading" && typeof loadFearGreedGauge === "function") loadFearGreedGauge();
+    if (target === "trading") {
+      if (typeof loadFearGreedGauge === "function") loadFearGreedGauge();
+      const accountBox = document.getElementById("trading-account-box");
+      if (accountBox && !accountBox.classList.contains("hidden") && typeof loadPnlCalendar === "function") {
+        loadPnlCalendar();
+      }
+    }
     if (target === "score" && typeof renderScores === "function") renderScores();
   };
 });
