@@ -85,7 +85,7 @@ Deno.serve(async (request) => {
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authorization } }
     });
-    const { data: { user }, error: authError } = await userClient.auth.getUser(token);
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return jsonResponse({ error: "Invalid authentication" }, 401);
 
     const { data, error } = await userClient.from("hyperliquid_accounts")

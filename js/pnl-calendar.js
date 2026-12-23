@@ -181,7 +181,18 @@ document.getElementById("btn-hl-sync")?.addEventListener("click", async () => {
   setPnlStatus(t("hlSyncing"));
   const { data, error } = await db.functions.invoke("sync-hyperliquid-pnl");
   if (error) {
-    setPnlStatus(t("hlSyncFailed") + error.message, true);
+    let detail = error.message || "Unknown error";
+    try {
+      const response = error.context;
+      if (response && typeof response.clone === "function") {
+        const payload = await response.clone().json();
+        if (payload?.error) detail = payload.error;
+      } else if (response && typeof response.text === "function") {
+        const text = await response.text();
+        if (text) detail = text;
+      }
+    } catch {}
+    setPnlStatus(t("hlSyncFailed") + detail, true);
     return;
   }
   setPnlStatus(t("hlSyncComplete").replace("{count}", String(data?.fillsUpserted ?? 0)));
