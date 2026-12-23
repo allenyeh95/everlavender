@@ -16,6 +16,7 @@ const boxBuilding = document.getElementById("trading-building-box");
 const boxScheduled = document.getElementById("trading-scheduled-box");
 const boxAutomated = document.getElementById("trading-automated-box");
 const boxAccount = document.getElementById("trading-account-box");
+const boxFearGreed = document.querySelector(".fng-box");
 
 function setTradingMode(mode) {
   btnModeAccount?.classList.toggle("secondary", mode !== "account");
@@ -27,6 +28,7 @@ function setTradingMode(mode) {
   boxBuilding?.classList.toggle("hidden", mode !== "building");
   boxScheduled?.classList.toggle("hidden", mode !== "scheduled");
   boxAutomated?.classList.toggle("hidden", mode !== "automated");
+  boxFearGreed?.classList.toggle("hidden", mode === "account");
   if (mode === "account" && typeof loadPnlCalendar === "function") loadPnlCalendar();
 }
 
