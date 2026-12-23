@@ -25,6 +25,8 @@ export endpoint, so the sync reads the equivalent public fills API data directly
    apply `supabase/migrations/20261223130000_hyperliquid_pnl_rls_fix.sql`.
    Apply `supabase/migrations/20261223140000_hyperliquid_wallet_pnl.sql` to
    separate PnL by wallet and trigger a clean re-sync from the selected start date.
+   Apply `supabase/migrations/20261223150000_taipei_trade_dates.sql` to convert
+   existing stored trade dates to Taiwan time.
 3. In the SQL editor, enable `pg_cron` and `pg_net`, then save the project URL
    and service-role key in Vault. Replace the placeholders with your project's
    values; do not commit the service-role key.
