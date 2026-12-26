@@ -34,6 +34,15 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; verti
 .tx-summary-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .tx-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* Planner date groups */
+.plan-groups { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+.plan-date-group { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+.plan-date-heading { margin: 0; padding: 10px 12px; background: #f8fafc; color: #3b0764; border-bottom: 1px solid #e2e8f0; }
+.plan-subtable { margin-top: 0; }
+.plan-subtable th { background: #faf5ff; }
+.plan-subtable tr:last-child td { border-bottom: 0; }
+.plan-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
 /* Financial Buckets Overview (Savings) */
 .buckets-list { display: flex; flex-direction: column; gap: 22px; margin-top: 14px; }
 .bucket-item { display: flex; flex-direction: column; gap: 8px; }

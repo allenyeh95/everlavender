@@ -45,37 +45,72 @@ async function loadPlans() {
 }
 
 function renderPlans(data) {
-  const tbody = document.getElementById("plan-list");
-  if (!tbody) return;
-  tbody.innerHTML = "";
+  const container = document.getElementById("plan-list");
+  if (!container) return;
+  container.innerHTML = "";
 
+  const groups = new Map();
   for (const row of data) {
-    const scoreVal = Number(row.score || 0);
-    const catLabel = formatPlanCategory(row.category);
-    const claimed = Boolean(row.score_claimed);
+    const date = row.target_date || "-";
+    if (!groups.has(date)) groups.set(date, []);
+    groups.get(date).push(row);
+  }
 
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${row.target_date || "-"}</td>
-      <td>
-        <div>${escapeHtml(row.title)}</div>
-        <div style="font-size:12px; color:#64748b;">${escapeHtml(catLabel)}</div>
-      </td>
-      <td>+${scoreVal}</td>
-      <td>
-        <select onchange="updatePlanStatus('${row.id}', this.value)">
-          <option value="todo" ${row.status === "todo" ? "selected" : ""}>${t("statusTodo")}</option>
-          <option value="doing" ${row.status === "doing" ? "selected" : ""}>${t("statusDoing")}</option>
-          <option value="done" ${row.status === "done" ? "selected" : ""}>${t("statusDone")}</option>
-          <option value="emergency" ${row.status === "emergency" ? "selected" : ""}>${t("statusEmergency")}</option>
-        </select>
-      </td>
-      <td style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="danger" onclick="deletePlan('${row.id}')">${t("btnDelete")}</button>
-        <button type="button" class="small ${claimed ? "secondary" : ""}" onclick="applyPlanScore('${row.id}')">${t("btnApplyScore")}</button>
-      </td>
+  for (const [date, rows] of groups) {
+    const section = document.createElement("section");
+    section.className = "plan-date-group";
+
+    const heading = document.createElement("h4");
+    heading.className = "plan-date-heading";
+    heading.textContent = date;
+    section.appendChild(heading);
+
+    const table = document.createElement("table");
+    table.className = "plan-subtable";
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th>${escapeHtml(t("thTask"))}</th>
+          <th>${escapeHtml(t("thScore"))}</th>
+          <th>${escapeHtml(t("thStatus"))}</th>
+          <th>${escapeHtml(t("thAction"))}</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
     `;
-    tbody.appendChild(tr);
+
+    const tbody = table.querySelector("tbody");
+    for (const row of rows) {
+      const scoreVal = Number(row.score || 0);
+      const catLabel = formatPlanCategory(row.category);
+      const claimed = Boolean(row.score_claimed);
+      const rowId = escapeHtml(String(row.id));
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>
+          <div>${escapeHtml(row.title)}</div>
+          <div style="font-size:12px; color:#64748b;">${escapeHtml(catLabel)}</div>
+        </td>
+        <td>+${scoreVal}</td>
+        <td>
+          <select onchange="updatePlanStatus('${rowId}', this.value)">
+            <option value="todo" ${row.status === "todo" ? "selected" : ""}>${escapeHtml(t("statusTodo"))}</option>
+            <option value="doing" ${row.status === "doing" ? "selected" : ""}>${escapeHtml(t("statusDoing"))}</option>
+            <option value="done" ${row.status === "done" ? "selected" : ""}>${escapeHtml(t("statusDone"))}</option>
+            <option value="emergency" ${row.status === "emergency" ? "selected" : ""}>${escapeHtml(t("statusEmergency"))}</option>
+          </select>
+        </td>
+        <td class="plan-actions">
+          <button class="danger" onclick="deletePlan('${rowId}')">${escapeHtml(t("btnDelete"))}</button>
+          <button type="button" class="small ${claimed ? "secondary" : ""}" onclick="applyPlanScore('${rowId}')">${escapeHtml(t("btnApplyScore"))}</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    section.appendChild(table);
+    container.appendChild(section);
   }
 }
 
