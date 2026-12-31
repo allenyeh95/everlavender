@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hyperliquid Account Monitor (WS)</title>
+  <style>
+    :root {
+      --bg: #0b1114;
+      --panel: #121b20;
+      --panel-2: #18242b;
+      --border: #263842;
+      --text: #e6eef2;
+      --muted: #8ea3ae;
+      --pos: #22c55e;
+      --neg: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    input, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    input[type="text"] { flex: 1; min-width: 280px; font-family: ui-monospace, monospace; }
+    button { background: var(--accent); color: #06131a; border: none; font-weight: 700; cursor: pointer; }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-weight: 500; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { color: var(--muted); font-size: 13px; margin-bottom: 14px; min-height: 18px; }
+    .tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--border); overflow-x: auto; margin-bottom: 16px; }
+    .tab {
+      background: none; color: var(--muted); border: none;
+      border-bottom: 2px solid transparent; border-radius: 0;
+      padding: 10px 4px; font-weight: 600; white-space: nowrap;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    }
+    .label { color: var(--muted); font-size: 13px; }
+    .val { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+    .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; background: var(--panel-2); }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <form class="bar" id="queryForm">
+      <input id="addrInput" type="text" placeholder="輸入 0x 開頭的 Hyperliquid 地址" required />
+      <button type="submit" id="connectBtn">連線監控</button>
+      <button type="button" class="secondary" id="disconnectBtn" disabled>中斷</button>
+      <button type="button" class="secondary" id="exportBtn" disabled>匯出 Fills JSON</button>
+    </form>
+
+    <div class="status" id="status">未連線（純 WebSocket 模式）</div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="positions">Open positions (0)</button>
+      <button class="tab" data-tab="orders">Open orders (0)</button>
+      <button class="tab" data-tab="fills">Trade history (0)</button>
+      <button class="tab" data-tab="history">Position history (est. 0)</button>
+    </div>
+
+    <div class="grid" id="summaryGrid"></div>
+    <div class="table-wrap"><div id="tableContainer"></div></div>
+
+    <div class="hint">
+      純 WebSocket 串接 <code>wss://api.hyperliquid.xyz/ws</code>（<code>clearinghouseState</code>、<code>openOrders</code>、<code>userFills</code>、<code>webData3</code>）。快照與統計會隨推播即時更新；若需超過 WS 快照範圍的更早歷史，仍需另補歸檔資料。
+    </div>
+  </div>
+
+  <script>
+    const WS_URL = "wss://api.hyperliquid.xyz/ws";
+    const $ = (id) => document.getElementById(id);
+
+    let ws = null;
+    let pingTimer = null;
+    let reconnectTimer = null;
+    let manualClose = false;
+    let reconnectDelay = 1000;
+
+    let activeUser = "";
+    let subscribedUser = "";
+    let activeTab = "positions";
+
+    let clearingState = null;
+    let openOrders = [];
+    let webData = null;
+    const fillsMap = new Map();
+
+    function fmtUsd(n, signed = false) {
+      if (!Number.isFinite(n)) return "N/A";
+      const sign = signed ? (n >= 0 ? "+" : "-") : n < 0 ? "-" : "";
+      const abs = Math.abs(n);
+      if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}m`;
+      if (abs >= 1e4) return `${sign}$${(abs / 1e3).toFixed(2)}k`;
+      return `${sign}$${abs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function fmtAge(ms) {
+      if (!ms) return "N/A";
+      const min = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+      if (min < 60) return `${min}m ago`;
+      const h = Math.floor(min / 60);
+      if (h < 48) return `${h}h ${min % 60}m ago`;
+      return `${Math.floor(h / 24)}d ago`;
+    }
+
+    function fmtDuration(ms) {
+      if (!Number.isFinite(ms) || ms <= 0) return "N/A";
+      const totalMin = Math.round(ms / 60000);
+      return `${Math.floor(totalMin / 60)}h ${totalMin % 60}m`;
+    }
+
+    function buildSubscriptions(user) {
+      return [
+        { type: "clearinghouseState", user, dex: "" },
+        { type: "openOrders", user, dex: "" },
+        { type: "userFills", user, aggregateByTime: true },
+        { type: "webData3", user },
+      ];
+    }
+
+    function sendSubs(method, user) {
+      if (!ws || ws.readyState !== WebSocket.OPEN || !user) return;
+      for (const subscription of buildSubscriptions(user)) {
+        ws.send(JSON.stringify({ method, subscription }));
+      }
+    }
+
+    function fillKey(f) {
+      return `${f.coin ?? ""}|${f.tid ?? ""}|${f.oid ?? ""}|${f.hash ?? ""}|${f.time}|${f.px}|${f.sz}`;
+    }
+
+    function computeAndRender() {
+      const positions = (clearingState?.clearinghouseState?.assetPositions ?? clearingState?.assetPositions ?? [])
+        .map((x) => x.position ?? x)
+        .filter((p) => Number(p?.szi ?? 0) !== 0);
+
+      const summarySrc = clearingState?.clearinghouseState ?? clearingState;
+      const accountValue = Number(summarySrc?.marginSummary?.accountValue ?? webData?.accountValue ?? NaN);
+      const unrealizedPnl = positions.reduce((s, p) => s + Number(p.unrealizedPnl ?? 0), 0);
+
+      const sortedFills = Array.from(fillsMap.values()).sort((a, b) => Number(a.time) - Number(b.time));
+      const firstTime = sortedFills[0]?.time ? Number(sortedFills[0].time) : null;
+      const lastTime = sortedFills.at(-1)?.time ? Number(sortedFills.at(-1).time) : null;
+
+      let fillVol = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+      let wins = 0;
+      let pnlEvents = 0;
+
+      const coinTrack = new Map();
+      const closedPositions = [];
+      const holdDurations = [];
+
+      for (const f of sortedFills) {
+        const px = Number(f.px);
+        const sz = Number(f.sz);
+        const t = Number(f.time);
+        const closedPnl = Number(f.closedPnl ?? 0);
+        fillVol += px * sz;
+
+        if (closedPnl !== 0) {
+          pnlEvents++;
+          if (closedPnl > 0) { grossProfit += closedPnl; wins++; }
+          else { grossLoss += Math.abs(closedPnl); }
+        }
+
+        const coin = f.coin;
+        const cur = coinTrack.get(coin) ?? { net: 0, start: null, pnl: 0 };
+        const dir = String(f.dir ?? "").toLowerCase();
+        const isBuy = dir.includes("open long") || (f.side === "B" && !dir.includes("close"));
+        const delta = isBuy ? sz : -sz;
+
+        if (cur.net === 0 && delta !== 0) cur.start = t;
+        cur.pnl += closedPnl;
+        const nextNet = cur.net + delta;
+
+        if (cur.net !== 0 && Math.sign(nextNet) !== Math.sign(cur.net)) {
+          const hold = cur.start ? t - cur.start : NaN;
+          if (Number.isFinite(hold)) holdDurations.push(hold);
+          closedPositions.push({
+            coin,
+            closedTime: new Date(t).toLocaleString(),
+            holdTime: fmtDuration(hold),
+            realizedPnl: cur.pnl,
+          });
+          cur.start = nextNet !== 0 ? t : null;
+          cur.pnl = 0;
+        }
+        cur.net = nextNet;
+        coinTrack.set(coin, cur);
+      }
+
+      const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : "∞";
+      const winRate = pnlEvents > 0 ? `${((wins / pnlEvents) * 100).toFixed(2)}%` : "N/A";
+      const spanDays = firstTime && lastTime ? Math.max(1 / 24, (lastTime - firstTime) / 86400000) : 1;
+      const tradesPerDay = (sortedFills.length / spanDays).toFixed(1);
+      const avgHold = holdDurations.length
+        ? holdDurations.reduce((a, b) => a + b, 0) / holdDurations.length
+        : NaN;
+
+      const allTimePnl = Number(webData?.totalRawUsd ?? NaN);
+      const cards = [
+        ["Joined", firstTime ? new Date(firstTime).toISOString().slice(0, 10) : "N/A", ""],
+        ["Stream volume", fmtUsd(fillVol, false), ""],
+        ["Last trade", fmtAge(lastTime), ""],
+        ["Profit factor", profitFactor, ""],
+        ["Stream PnL (est.)", Number.isFinite(allTimePnl) ? fmtUsd(allTimePnl, true) : fmtUsd(grossProfit - grossLoss, true), ""],
+        ["Win rate", winRate, ""],
+        ["Unrealized PnL", fmtUsd(unrealizedPnl, true), unrealizedPnl >= 0 ? "pos" : "neg"],
+        ["Trades / day", tradesPerDay, ""],
+        ["Account value", fmtUsd(accountValue, false), ""],
+        ["Avg. hold time", fmtDuration(avgHold), ""],
+      ];
+
+      $("summaryGrid").innerHTML = cards
+        .map(([l, v, cls]) => `<div class="card"><span class="label">${l}</span><span class="val ${cls}">${v}</span></div>`)
+        .join("");
+
+      const tabButtons = $("tabs").querySelectorAll(".tab");
+      tabButtons[0].textContent = `Open positions (${positions.length})`;
+      tabButtons[1].textContent = `Open orders (${openOrders.length})`;
+      tabButtons[2].textContent = `Trade history (${sortedFills.length})`;
+      tabButtons[3].textContent = `Position history (est. ${closedPositions.length})`;
+
+      const el = $("tableContainer");
+      if (activeTab === "positions") {
+        const rows = positions.map((p) => `
+          <tr>
+            <td>${p.coin}</td>
+            <td>${Number(p.szi) > 0 ? "Long" : "Short"}</td>
+            <td>${p.szi}</td>
+            <td>${Number(p.entryPx ?? 0).toLocaleString()}</td>
+            <td>${fmtUsd(Number(p.positionValue ?? 0))}</td>
+            <td class="${Number(p.unrealizedPnl) >= 0 ? "pos" : "neg"}">${fmtUsd(Number(p.unrealizedPnl ?? 0), true)}</td>
+            <td>${p.leverage?.value ?? "-"}x</td>
+          </tr>`).join("");
+        el.innerHTML = `<table><thead><tr><th>Coin</th><th>Side</th><th>Size</th><th>Entry</th><th>Value</th><th>uPnL</th><th>Lev</th></tr></thead><tbody>${rows || "<tr><td colspan=7>無持倉</td></tr>"}</tbody></table>`;
+      } else if (activeTab === "orders") {
+        const rows = openOrders.map((o) => `
+          <tr>
+            <td>${o.coin}</td>
+            <td>${o.side === "B" ? "Buy" : "Sell"}</td>
+            <td>${o.limitPx}</td>
+            <td>${o.sz}</td>
+            <td>${o.orderType ?? "-"}</td>
+          </tr>`).join("");
+        el.innerHTML = `<table><thead><tr><th>Coin</th><th>Side</th><th>Price</th><th>Size</th><th>Type</th></tr></thead><tbody>${rows || "<tr><td colspan=5>無掛單</td></tr>"}</tbody></table>`;
+      } else if (activeTab === "fills") {
+        const rows = sortedFills.slice().reverse().slice(0, 200).map((f) => `
+          <tr>
+            <td>${new Date(Number(f.time)).toLocaleString()}</td>
+            <td>${f.coin}</td>
+            <td>${f.dir ?? f.side}</td>
+            <td>${f.px}</td>
+            <td>${f.sz}</td>
+            <td class="${Number(f.closedPnl) >= 0 ? "pos" : "neg"}">${fmtUsd(Number(f.closedPnl ?? 0), true)}</td>
+          </tr>`).join("");
+        el.innerHTML = `<table><thead><tr><th>Time</th><th>Coin</th><th>Side / Dir</th><th>Price</th><th>Size</th><th>Closed PnL</th></tr></thead><tbody>${rows || "<tr><td colspan=6>無成交</td></tr>"}</tbody></table>`;
+      } else {
+        const rows = closedPositions.slice().reverse().slice(0, 200).map((c) => `
+          <tr>
+            <td>${c.closedTime}</td>
+            <td>${c.coin}</td>
+            <td>${c.holdTime}</td>
+            <td class="${c.realizedPnl >= 0 ? "pos" : "neg"}">${fmtUsd(c.realizedPnl, true)}</td>
+          </tr>`).join("");
+        el.innerHTML = `<table><thead><tr><th>Closed Time</th><th>Coin</th><th>Hold Time</th><th>Realized PnL (est.)</th></tr></thead><tbody>${rows || "<tr><td colspan=4>無估算紀錄</td></tr>"}</tbody></table>`;
+      }
+
+      $("exportBtn").disabled = fillsMap.size === 0;
+    }
+
+    function handleMessage(raw) {
+      let msg;
+      try { msg = JSON.parse(raw); } catch { return; }
+
+      const { channel, data } = msg;
+      if (channel === "pong") return;
+      if (channel === "error") {
+        $("status").textContent = `WS 錯誤：${JSON.stringify(data)}`;
+        return;
+      }
+
+      if (channel === "clearinghouseState") {
+        clearingState = data;
+      } else if (channel === "openOrders") {
+        openOrders = Array.isArray(data?.orders) ? data.orders : Array.isArray(data) ? data : [];
+      } else if (channel === "userFills") {
+        const fills = Array.isArray(data?.fills) ? data.fills : Array.isArray(data) ? data : [];
+        for (const f of fills) fillsMap.set(fillKey(f), f);
+      } else if (channel === "webData3") {
+        webData = data;
+      } else {
+        return;
+      }
+
+      $("status").textContent = `WS 即時推播中（${activeUser}）｜最後更新：${new Date().toLocaleTimeString()}`;
+      computeAndRender();
+    }
+
+    function cleanupTimers() {
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    }
+
+    function connectWs(user) {
+      manualClose = false;
+      cleanupTimers();
+
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        if (subscribedUser && subscribedUser !== user) {
+          sendSubs("unsubscribe", subscribedUser);
+        }
+        subscribedUser = user;
+        sendSubs("subscribe", user);
+        return;
+      }
+
+      ws = new WebSocket(WS_URL);
+      $("status").textContent = `WS 連線中：${user}`;
+
+      ws.addEventListener("open", () => {
+        reconnectDelay = 1000;
+        subscribedUser = user;
+        sendSubs("subscribe", user);
+        $("disconnectBtn").disabled = false;
+        $("status").textContent = `WS 已連線，等待推播：${user}`;
+
+        pingTimer = setInterval(() => {
+          if (ws?.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ method: "ping" }));
+          }
+        }, 25_000);
+      });
+
+      ws.addEventListener("message", (ev) => handleMessage(ev.data.toString()));
+
+      ws.addEventListener("close", (ev) => {
+        cleanupTimers();
+        $("disconnectBtn").disabled = true;
+        if (manualClose) {
+          $("status").textContent = "已手動中斷 WS";
+          return;
+        }
+        $("status").textContent = `WS 斷線 (code=${ev.code})，${Math.round(reconnectDelay / 1000)}s 後重連…`;
+        reconnectTimer = setTimeout(() => {
+          reconnectDelay = Math.min(reconnectDelay * 2, 30_000);
+          connectWs(activeUser);
+        }, reconnectDelay);
+      });
+
+      ws.addEventListener("error", () => {
+        $("status").textContent = "WS 連線發生錯誤";
+      });
+    }
+
+    $("queryForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = $("addrInput").value.trim().toLowerCase();
+      if (!/^0x[a-f0-9]{40}$/.test(user)) {
+        $("status").textContent = "請輸入有效的 0x 開頭 40 字元地址";
+        return;
+      }
+      if (user !== activeUser) {
+        clearingState = null;
+        openOrders = [];
+        webData = null;
+        fillsMap.clear();
+        activeUser = user;
+        computeAndRender();
+      }
+      connectWs(user);
+    });
+
+    $("disconnectBtn").addEventListener("click", () => {
+      manualClose = true;
+      cleanupTimers();
+      if (subscribedUser) sendSubs("unsubscribe", subscribedUser);
+      subscribedUser = "";
+      ws?.close();
+      $("disconnectBtn").disabled = true;
+    });
+
+    $("tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      $("tabs").querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      btn.classList.add("active");
+      activeTab = btn.dataset.tab;
+      computeAndRender();
+    });
+
+    $("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(Array.from(fillsMap.values()), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hyperliquid-ws-fills-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
